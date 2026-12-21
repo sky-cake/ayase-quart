@@ -16,8 +16,9 @@ formats = (
     iso_fmt,
 )
 
-# def ts_2_formatted(ts: int) -> str:
-#     return datetime.fromtimestamp(ts).strftime(now_fmt)
+
+def ts_2_iso(ts) -> str | None:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() if ts else None
 
 
 def ts_2_formatted(ts: int):

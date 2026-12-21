@@ -138,6 +138,10 @@ after_date_flag = CmdArg(
     '--after', help='after date',
     type=valid_date, default=None, metavar='YY-MM-DD',
 )
+username_arg = CmdArg(
+    'username', help='moderation database username',
+    type=str, metavar='USERNAME',
+)
 
 root_args = []
 report_filter_flags = [
@@ -184,6 +188,9 @@ root_cmds = [
         ]),
     ]),
     Command(Cmd.mod, 'moderation managemnt', [
+        Command('token', 'mint an api bearer token for a moderation user',
+            post_args=[username_arg],
+        ),
         Command('clean_deleted_media', 'delete orphaned media files of deleted posts',
             post_args=[opt_board_arg, dry_run_flag, media_fp_flag],
         ),
