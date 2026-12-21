@@ -2,29 +2,29 @@
 
 {% macro dropdown_raw(name, choices, current) -%}
 {% set ns = namespace(label=current) -%}
-{% for value, label in choices -%}
-    {% if value == current %}{% set ns.label = label %}{% endif %}
+{% for choice in choices -%}
+    {% if choice.value == current %}{% set ns.label = choice.label %}{% endif %}
 {%- endfor %}
 <div class="dropdown">
     <button type="button" class="dropdown-btn{{ ' dropdown-muted' if current in ['any', ''] }}" aria-haspopup="listbox" aria-expanded="false">
         <span class="dropdown-value">{{ ns.label }}</span>
     </button>
     <div class="dropdown-menu hidden" role="listbox">
-        {% for value, label in choices -%}
-        <button type="button" class="dropdown-option{{ ' active' if value == current }}" role="option"
-            aria-selected="{{ 'true' if value == current else 'false' }}" data-value="{{ value }}">{{ label }}</button>
+        {% for choice in choices -%}
+        <button type="button" class="dropdown-option{{ ' active' if choice.value == current }}" role="option"
+            aria-selected="{{ 'true' if choice.value == current else 'false' }}" data-value="{{ choice.value }}">{{ choice.label }}</button>
         {%- endfor %}
     </div>
     <select class="dropdown-hidden" name="{{ name }}" tabindex="-1" aria-hidden="true">
-        {% for value, label in choices -%}
-        <option value="{{ value }}"{{ ' selected' if value == current }}>{{ label }}</option>
+        {% for choice in choices -%}
+        <option value="{{ choice.value }}"{{ ' selected' if choice.value == current }}>{{ choice.label }}</option>
         {%- endfor %}
     </select>
 </div>
 {%- endmacro %}
 
 {% macro dropdown(field) -%}
-{{- dropdown_raw(field.name, field.choices, field.data if field.data else (field.choices[0][0] if field.choices else '')) }}
+{{- dropdown_raw(field.name, field.choices, field.data if field.data else (field.choices[0].value if field.choices else '')) }}
 {%- endmacro %}
 
 {% block css -%}

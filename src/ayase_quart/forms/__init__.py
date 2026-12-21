@@ -7,7 +7,7 @@ from dateutil.relativedelta import relativedelta
 from quart import flash, session
 from quart_wtf import QuartForm
 from werkzeug.exceptions import BadRequest
-from wtforms import widgets
+from wtforms import SelectChoice, widgets
 from wtforms.fields import (
     BooleanField,
     Field,
@@ -137,10 +137,10 @@ class RadioCSVField(RadioField):
         self.data = None
 
 
-valid_numeric_cmp_choices = [('=', '='), ('>', '>'), ('<', '<'), ('>=', '>='), ('<=', '<=')]
-capcode_choices = [('any', 'any')] + sorted(
-    [(cc.value, cc.name) for cc in Capcode if cc != Capcode.any],
-    key=lambda c: c[1],
+valid_numeric_cmp_choices = [SelectChoice(v, v) for v in ('=', '>', '<', '>=', '<=')]
+capcode_choices = [SelectChoice('any', 'any')] + sorted(
+    [SelectChoice(cc.value, cc.name) for cc in Capcode if cc != Capcode.any],
+    key=lambda c: c.label,
 )
 
 
@@ -179,7 +179,7 @@ class SearchForm(StripForm):
     hits_per_page: IntegerField
 
     gallery_mode = BooleanField('Gallery Mode', default=False, validators=[Optional()])
-    order_by = RadioField('Order By', default=None, choices=[('asc', 'asc'), ('desc', 'desc')], validate_choice=False)
+    order_by = RadioField('Order By', default=None, choices=[SelectChoice('asc', 'asc'), SelectChoice('desc', 'desc')], validate_choice=False)
     title = StringField('Subject', validators=[Optional(), Length(2, 256)])
     comment = StringField('Comment', validators=[Optional(), Length(2, 1024)])
     title_comment = StringField('Subject or Comment', validators=[Optional(), Length(2, 1024)], description='Search posts matching either subject or comment')
@@ -196,7 +196,7 @@ class SearchForm(StripForm):
     tripcode = StringField('Tripcode', validators=[Optional(), Length(8, 15)])
     date_after = DateStringField('Start', validators=[Optional(), NumberRange(min=0)])
     date_before = DateStringField('End', end_of_day=True, validators=[Optional(), NumberRange(min=0)])
-    date_rel = SelectField('Relative', default=None, choices=[(p, p) for p in REL_DATE_PRESETS], validate_choice=False)
+    date_rel = SelectField('Relative', default=None, choices=[SelectChoice(p, p) for p in REL_DATE_PRESETS], validate_choice=False)
     has_file = BooleanField('Has file', default=False, validators=[Optional()])
     has_no_file = BooleanField('No file', default=False, validators=[Optional()])
 
@@ -342,9 +342,9 @@ class IndexSearchConfigForm(QuartForm):
     operation = RadioField(
         'Operation',
         choices=[
-            ('init', 'Initialize a search index. This is board agnostic.'),
-            ('populate', 'Populate the search index with data from selected board(s).'),
-            ('wipe', 'Wipe all data from search index.'),
+            SelectChoice('init', 'Initialize a search index. This is board agnostic.'),
+            SelectChoice('populate', 'Populate the search index with data from selected board(s).'),
+            SelectChoice('wipe', 'Wipe all data from search index.'),
         ],
         default='init',
     )
@@ -358,7 +358,7 @@ class LoginForm(QuartForm):
 
 
 def enum_choices(enum_cls: Enum):
-    return [(member.value, member.name) for member in enum_cls]
+    return [SelectChoice(member.value, member.name) for member in enum_cls]
 
 
 def enum_validator(enum_cls: Enum):
