@@ -254,6 +254,8 @@ def strip_2_none(s: str) -> str | None:
 
 
 valid_numeric_cmp_operators = ('=', '>', '<', '>=', '<=')
+
+
 def validate_search_form(form: SearchForm):
     if not (boards := form.boards.data):
         raise BadRequest('select a board')
@@ -327,14 +329,9 @@ def validate_search_form(form: SearchForm):
         form.has_file.data = True
         form.has_no_file.data = False
 
-    if form.width.data and form.wop.data and form.wop.data not in valid_numeric_cmp_operators:
-        form.wop.data = '='
-    if form.height.data and form.hop.data and form.hop.data not in valid_numeric_cmp_operators:
-        form.hop.data = '='
-    if form.tl.data and form.tlop.data and form.tlop.data not in valid_numeric_cmp_operators:
-        form.tlop.data = '='
-    if form.cl.data and form.clop.data and form.clop.data not in valid_numeric_cmp_operators:
-        form.clop.data = '='
+    for field in (form.wop, form.hop, form.tlop, form.clop):
+        if field.data not in valid_numeric_cmp_operators:
+            field.data = '='
 
 
 class IndexSearchConfigForm(QuartForm):

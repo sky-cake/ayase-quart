@@ -2,7 +2,6 @@ import asyncio
 import html
 import json
 from collections import defaultdict
-from dataclasses import dataclass
 from functools import cache
 from itertools import batched
 from textwrap import dedent
@@ -183,38 +182,12 @@ def get_selector(board: str) -> str:
 
 
 # Temporary, needs testing before removing old get_posts_filtered
-# TODO: transfer all of this (SqlSearchFilter, validate_and_generate_params, search_posts) to search/providers/sql.py
-@dataclass(slots=True)
-class SqlSearchFilter:
-    fragment: str
-    like: bool = False
-    placeholder: bool = True
-    in_list: bool = False
-    fieldname: str|None = None # added due to possible key overlap in `sql_search_filters`
+# TODO: transfer all of this (validate_and_generate_params, search_posts) to search/providers/sql.py
+LIKE_ESCAPE = "escape '!'"
 
 
-temp_phg = 'жΔж'
-sql_search_filters = dict(
-    title=SqlSearchFilter(f'title like {temp_phg}', like=True),
-    comment=SqlSearchFilter(f'comment like {temp_phg}', like=True),
-    media_filename=SqlSearchFilter(f'media_filename like {temp_phg}', like=True),
-    media_hash=SqlSearchFilter(f'media_hash = {temp_phg}'),
-    date_before=SqlSearchFilter(f'timestamp <= {temp_phg}'),
-    date_after=SqlSearchFilter(f'timestamp >= {temp_phg}'),
-    has_no_file=SqlSearchFilter("media_filename is null", placeholder=False),
-    has_file=SqlSearchFilter("media_filename is not null", placeholder=False),
-    is_op=SqlSearchFilter('op = 1', placeholder=False),
-    is_not_op=SqlSearchFilter('op = 0', placeholder=False),
-    is_deleted=SqlSearchFilter('deleted = 1', placeholder=False),
-    is_not_deleted=SqlSearchFilter('deleted = 0', placeholder=False),
-    is_sticky=SqlSearchFilter('sticky = 1', placeholder=False),
-    is_not_sticky=SqlSearchFilter('sticky = 0', placeholder=False),
-    width=SqlSearchFilter(''), # fragment set dynamically in validate_and_generate_params()
-    height=SqlSearchFilter(''), # fragment set dynamically in validate_and_generate_params()
-    capcode=SqlSearchFilter(f'capcode = {temp_phg}'),
-    num=SqlSearchFilter(f'num = {temp_phg}'),
-    thread_nums=SqlSearchFilter(None, in_list=True, placeholder=True, fieldname='thread_num'),
-)
+def escape_like_value(field_val: str) -> str:
+    return field_val.replace('!', '!!').replace('%', '!%').replace('_', '!_')
 
 
 def get_like_pattern(field_val: str) -> str:
@@ -222,51 +195,72 @@ def get_like_pattern(field_val: str) -> str:
         field_val = '%'.join(field_val.strip().split())
     elif field_val.startswith('"') and field_val.endswith('"') and '"' not in field_val[1:-1]:
         field_val = field_val[1:-1]
-    return f'%{field_val}%'
+    return f'%{escape_like_value(field_val)}%'
 
 
 def get_like_or_empty(field_val: str | None) -> str:
-    return f'%{field_val}%' if field_val else ''
+    return f'%{escape_like_value(field_val)}%' if field_val else ''
 
 
 def validate_and_generate_params(form_data: dict, phg1: BasePlaceHolderGen) -> tuple[str, list]:
-    defaults_to_ignore = {
-        'width': 0,
-        'height': 0,
-        'capcode': Capcode.any.value,
-    }
     params = []
     where_parts = []
 
     if title_comment := form_data.get('title_comment'):
         pattern = get_like_pattern(title_comment)
-        where_parts.append(f'(title like {phg1()} or comment like {phg1()})')
+        where_parts.append(f'(title like {phg1()} {LIKE_ESCAPE} or comment like {phg1()} {LIKE_ESCAPE})')
         params.extend([pattern, pattern])
 
-    for field, s_filter in sql_search_filters.items():
-        if not (field_val := form_data.get(field)):
-            continue
+    for field, column in (
+        ('title', 'title'),
+        ('comment', 'comment'),
+        ('media_filename', 'media_filename'),
+    ):
+        if field_val := form_data.get(field):
+            where_parts.append(f'{column} like {phg1()} {LIKE_ESCAPE}')
+            params.append(get_like_pattern(field_val))
 
-        if (field in defaults_to_ignore) and (field_val == defaults_to_ignore[field]):
-            continue
+    for field, condition in (
+        ('media_hash', 'media_hash ='),
+        ('date_before', 'timestamp <='),
+        ('date_after', 'timestamp >='),
+    ):
+        if field_val := form_data.get(field):
+            where_parts.append(f'{condition} {phg1()}')
+            params.append(field_val)
 
-        if field == 'width':
-            operator = form_data['wop']
-            s_filter.fragment = f'media_w {operator} {temp_phg}'
-        elif field == 'height':
-            operator = form_data['hop']
-            s_filter.fragment = f'media_h {operator} {temp_phg}'
+    for field, condition in (
+        ('has_no_file', 'media_filename is null'),
+        ('has_file', 'media_filename is not null'),
+        ('is_op', 'op = 1'),
+        ('is_not_op', 'op = 0'),
+        ('is_deleted', 'deleted = 1'),
+        ('is_not_deleted', 'deleted = 0'),
+        ('is_sticky', 'sticky = 1'),
+        ('is_not_sticky', 'sticky = 0'),
+    ):
+        if form_data.get(field):
+            where_parts.append(condition)
 
-        if s_filter.like:
-            field_val = get_like_pattern(field_val)
+    for field, column, operator_field in (
+        ('width', 'media_w', 'wop'),
+        ('height', 'media_h', 'hop'),
+    ):
+        if (field_val := form_data.get(field)) and field_val != 0:
+            where_parts.append(f'{column} {form_data[operator_field]} {phg1()}')
+            params.append(field_val)
 
-        if s_filter.in_list and isinstance(field_val, (list, tuple)) and len(field_val) > 0 and s_filter.fieldname:
-            s_filter.fragment = f'{s_filter.fieldname} in ({phg1.size(field_val)})'
+    if (capcode := form_data.get('capcode')) and capcode != Capcode.any.value:
+        where_parts.append(f'capcode = {phg1()}')
+        params.append(capcode)
 
-        if s_filter.placeholder:
-            params.extend(field_val) if isinstance(field_val, (list, tuple)) else params.append(field_val)
+    if num := form_data.get('num'):
+        where_parts.append(f'num = {phg1()}')
+        params.append(num)
 
-        where_parts.append(s_filter.fragment.replace(temp_phg, phg1()))
+    if isinstance(thread_nums := form_data.get('thread_nums'), (list, tuple)) and thread_nums:
+        where_parts.append(f'thread_num in ({phg1.size(thread_nums)})')
+        params.extend(thread_nums)
 
     where_fragment = ' and '.join(where_parts)
     return where_fragment, params
@@ -276,35 +270,32 @@ def get_offset(page_num: int, hits_per_page: int) -> str:
     return f'offset {page_num * hits_per_page}' if page_num > 0 and hits_per_page > 0 else ''
 
 
-def get_facet_filter_parts(form_data: dict) -> tuple[str, list[str]]:
+def get_facet_filter_parts(form_data: dict, phg: BasePlaceHolderGen) -> tuple[str, list[str]]:
     conditions = []
     params = []
 
     if op_title := get_like_or_empty(form_data.get('op_title')):
-        conditions.append('title like {ph}')
+        conditions.append(f'title like {phg()} {LIKE_ESCAPE}')
         params.append(op_title)
 
     if op_comment := get_like_or_empty(form_data.get('op_comment')):
-        conditions.append('comment like {ph}')
+        conditions.append(f'comment like {phg()} {LIKE_ESCAPE}')
         params.append(op_comment)
 
     if op_title_comment := get_like_or_empty(form_data.get('op_title_comment')):
-        conditions.append('(title like {ph} or comment like {ph})')
+        conditions.append(f'(title like {phg()} {LIKE_ESCAPE} or comment like {phg()} {LIKE_ESCAPE})')
         params.extend([op_title_comment, op_title_comment])
 
     return ' and '.join(conditions), params
 
 
-def get_facet_where(board: str, where_query: str, form_data: dict, phg: BasePlaceHolderGen) -> str:
-    condition = get_facet_filter_parts(form_data)[0]
+def get_facet_where(board: str, where_query: str, form_data: dict, phg: BasePlaceHolderGen) -> tuple[str, list[str]]:
+    condition, params = get_facet_filter_parts(form_data, phg)
     if not condition:
-        return ''
+        return '', []
 
     pre = ' and' if where_query else ' where '
-    while '{ph}' in condition:
-        condition = condition.replace('{ph}', phg(), 1)
-
-    return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and {condition})'''
+    return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and {condition})''', params
 
 
 def get_board_2_nums_where(board: str, where_query: str, form_data: dict, phg: BasePlaceHolderGen) -> tuple[str, list]:
@@ -326,12 +317,14 @@ def get_board_specific_where_clause(board: str, where_query: str, form_data: dic
     Returns the extended where clause and any extra params the caller must append to its own params."""
     where_query += get_tl_where(where_query, form_data)
     where_query += get_cl_where(where_query, form_data)
-    where_query += get_facet_where(board, where_query, form_data, phg)
+
+    facet_where, facet_params = get_facet_where(board, where_query, form_data, phg)
+    where_query += facet_where
 
     board_2_nums_where, board_2_nums_params = get_board_2_nums_where(board, where_query, form_data, phg)
     where_query += board_2_nums_where
 
-    return where_query, board_2_nums_params
+    return where_query, facet_params + board_2_nums_params
 
 
 is_counter_db = 'counter' in db_q.Phg.__slots__
@@ -442,8 +435,6 @@ async def search_posts(form_data: dict, max_hits: int) -> tuple[list[dict], int]
     where_query = f'where {where_filters}' if where_filters else ''
 
     offset = get_offset(page_num - 1, hits_per_page)
-
-    params += get_facet_filter_parts(form_data)[1]
 
     total_hits, total_hits_per_board = await get_total_hits(form_data, boards, max_hits, where_query, phg1, params)
 

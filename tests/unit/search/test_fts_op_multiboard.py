@@ -275,3 +275,22 @@ def test_lnx_query_builder_multiboard_thread_pairs():
 
     ctxs = [clause['normal']['ctx'] for clause in built]
     assert f'(board:{a_int}) AND (thread_num:1) OR (board:{b_int}) AND (thread_num:2)' in ctxs
+
+
+def test_lnx_query_builder_sanitizes_filter_fields():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        media_hash="a' OR title:secret {phg}",
+        trip='!abc" OR num:1',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    ctxs = [clause['normal']['ctx'] for clause in built]
+    assert f'board:{board_int}' in ctxs
+    assert 'media_hash:aORtitlesecretphg' in ctxs
+    assert 'trip:!abcORnum1' in ctxs
+    for ctx in ctxs:
+        assert ' OR ' not in ctx
+        assert ':' not in ctx.split(':', 1)[1]
+        assert '*' not in ctx

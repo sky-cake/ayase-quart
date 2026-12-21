@@ -282,3 +282,72 @@ def test_multiboard_no_op_filter_unchanged():
         assert 'thread_num in (select' not in sql
         assert_placeholders_match_params(sql, params)
         assert len(params) == 1
+
+
+@pytest.mark.parametrize('field', [
+    'title',
+    'comment',
+    'title_comment',
+    'op_title',
+    'op_comment',
+    'op_title_comment',
+    'media_filename',
+    'media_hash',
+])
+def test_sql_malicious_text_stays_in_bound_params(field: str):
+    payload = "x' OR 1=1 -- {phg} {ph}"
+    form_data = base_form_data(['a'])
+    form_data[field] = payload
+
+    run_search(form_data)
+
+    assert captured_queries
+    for _kind, sql, params in captured_queries:
+        assert 'OR 1=1' not in sql
+        assert payload not in sql
+        assert '{phg}' not in sql
+        assert '{ph}' not in sql
+        assert_placeholders_match_params(sql, params)
+        assert any(('{phg}' in str(param) and '{ph}' in str(param)) for param in params)
+
+
+def test_sql_like_wildcards_are_escaped():
+    form_data = base_form_data(['a'])
+    form_data['title'] = '100%_done!'
+    form_data['op_title'] = '50%_x'
+
+    run_search(form_data)
+
+    for _kind, sql, params in captured_queries:
+        assert "escape '!'" in sql
+        assert_placeholders_match_params(sql, params)
+        assert params == ('%100!%!_done!!%', '%50!%!_x%')
+
+
+def test_sql_postgres_numbered_placeholders_align_with_facet_and_board_nums(monkeypatch):
+    class CounterPlaceholderGen:
+        __slots__ = ('counter',)
+
+        def __init__(self, start: int = 0):
+            self.counter = start
+
+        def __call__(self):
+            self.counter += 1
+            return f':{self.counter}'
+
+        def size(self, items):
+            return ','.join(self() for _ in items)
+
+    monkeypatch.setattr(db_q, 'Phg', CounterPlaceholderGen)
+    form_data = base_form_data(['a'])
+    form_data['title_comment'] = 'foo'
+    form_data['op_title_comment'] = 'bar'
+    form_data['board_2_nums'] = {'a': {1, 2}}
+
+    run_search(form_data)
+
+    assert captured_queries
+    for _kind, sql, params in captured_queries:
+        assert ':1' in sql and ':6' in sql
+        assert_placeholders_match_params(sql, params)
+        assert len(params) == 6

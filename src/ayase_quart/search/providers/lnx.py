@@ -46,6 +46,12 @@ def sanitize_free_text(text: str) -> str:
     return text
 
 
+def sanitize_filter_value(text: str) -> str:
+    """Keep filter-field values as a single literal term, stripping LNX query syntax."""
+    text = re.sub(r'[^A-Za-z0-9!+/=._-]', '', text)
+    return text.lstrip('+-')
+
+
 def get_term_query(fieldname: str, terms: str) -> dict | None:
     terms = sanitize_free_text(terms)
     if terms:
@@ -222,7 +228,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': " OR ".join(f"thread_num:{thread_num}" for thread_num in q.thread_nums),
+                        'ctx': " OR ".join(f"thread_num:{int(thread_num)}" for thread_num in q.thread_nums),
                     },
                 }
             )
@@ -231,7 +237,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': " OR ".join(f"board:{b}" for b in q.boards),
+                        'ctx': " OR ".join(f"board:{int(b)}" for b in q.boards),
                         # 'ctx': f'({" ".join(f"{b}" for b in q.boards)})',
                         # 'ctx': f" OR ".join(q.boards),
                         # 'ctx': f'board: IN [{" ".join(q.boards)}]',
@@ -242,7 +248,7 @@ class LnxSearch(BaseSearch):
             pair_strs = []
             for board, nums in q.board_2_nums.items():
                 nums_str = ' OR '.join(f'num:{int(num)}' for num in nums)
-                pair_str = f'(board:{board}) AND ({nums_str})'
+                pair_str = f'(board:{int(board)}) AND ({nums_str})'
                 pair_strs.append(pair_str)
             query.append(
                 {
@@ -256,7 +262,7 @@ class LnxSearch(BaseSearch):
             pair_strs = []
             for board, thread_nums in q.board_2_thread_nums.items():
                 nums_str = ' OR '.join(f'thread_num:{int(thread_num)}' for thread_num in thread_nums)
-                pair_str = f'(board:{board}) AND ({nums_str})'
+                pair_str = f'(board:{int(board)}) AND ({nums_str})'
                 pair_strs.append(pair_str)
             query.append(
                 {
@@ -269,9 +275,9 @@ class LnxSearch(BaseSearch):
         if q.tl:
             operator = q.tlop if hasattr(q, 'tlop') and q.tlop else '='
             if operator == '=':
-                ctx = f'title_length:{q.tl}'
+                ctx = f'title_length:{int(q.tl)}'
             else:
-                ctx = f'title_length:{operator}{q.tl}'
+                ctx = f'title_length:{operator}{int(q.tl)}'
             query.append({
                 'occur': 'must',
                 'normal': {
@@ -281,9 +287,9 @@ class LnxSearch(BaseSearch):
         if q.cl:
             operator = q.clop if hasattr(q, 'clop') and q.clop else '='
             if operator == '=':
-                ctx = f'comment_length:{q.cl}'
+                ctx = f'comment_length:{int(q.cl)}'
             else:
-                ctx = f'comment_length:{operator}{q.cl}'
+                ctx = f'comment_length:{operator}{int(q.cl)}'
             query.append({
                 'occur': 'must',
                 'normal': {
@@ -295,7 +301,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'timestamp:<{q.before}',
+                        'ctx': f'timestamp:<{int(q.before)}',
                     },
                 }
             )
@@ -304,7 +310,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'timestamp:>{q.after}',
+                        'ctx': f'timestamp:>{int(q.after)}',
                     },
                 }
             )
@@ -313,7 +319,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': " OR ".join(f"num:{num}" for num in q.nums),
+                        'ctx': " OR ".join(f"num:{int(num)}" for num in q.nums),
                     },
                 }
             )
@@ -322,7 +328,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'num:{q.num}',
+                        'ctx': f'num:{int(q.num)}',
                     },
                 }
             )
@@ -358,7 +364,7 @@ class LnxSearch(BaseSearch):
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'capcode:{q.capcode}',
+                        'ctx': f'capcode:{int(q.capcode)}',
                     },
                 }
             )
@@ -373,11 +379,15 @@ class LnxSearch(BaseSearch):
                 }
             )
         if q.media_hash is not None:
+            media_hash = sanitize_filter_value(q.media_hash)
+            if not media_hash:
+                return []
+
             query.append(
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'media_hash:{q.media_hash}',
+                        'ctx': f'media_hash:{media_hash}',
                     },
                 }
             )
@@ -389,20 +399,24 @@ class LnxSearch(BaseSearch):
             query.append(tq)
 
         if q.trip is not None:
+            trip = sanitize_filter_value(q.trip)
+            if not trip:
+                return []
+
             query.append(
                 {
                     'occur': 'must',
                     'normal': {
-                        'ctx': f'trip:{q.trip}',
+                        'ctx': f'trip:{trip}',
                     },
                 }
             )
         if q.width: # anything not 0
             operator = q.wop if hasattr(q, 'wop') and q.wop else '='
             if operator == '=':
-                ctx = f'media_w:{q.width}'
+                ctx = f'media_w:{int(q.width)}'
             else:
-                ctx = f'media_w:{operator}{q.width}'
+                ctx = f'media_w:{operator}{int(q.width)}'
             query.append(
                 {
                     'occur': 'must',
@@ -414,9 +428,9 @@ class LnxSearch(BaseSearch):
         if q.height: # anything not 0
             operator = q.hop if hasattr(q, 'hop') and q.hop else '='
             if operator == '=':
-                ctx = f'media_h:{q.height}'
+                ctx = f'media_h:{int(q.height)}'
             else:
-                ctx = f'media_h:{operator}{q.height}'
+                ctx = f'media_h:{operator}{int(q.height)}'
             query.append(
                 {
                     'occur': 'must',

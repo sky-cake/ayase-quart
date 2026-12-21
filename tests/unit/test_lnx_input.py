@@ -1,4 +1,8 @@
-from ayase_quart.search.providers.lnx import sanitize_free_text, get_term_query
+from ayase_quart.search.providers.lnx import (
+    get_term_query,
+    sanitize_filter_value,
+    sanitize_free_text,
+)
 
 
 def test_sanitize_free_text():
@@ -13,6 +17,7 @@ def test_sanitize_free_text():
     assert sanitize_free_text('3:30') == '3 30'
     assert sanitize_free_text('^a^b^') == 'a b'
     assert sanitize_free_text('{a}[b]') == 'a b'
+    assert sanitize_free_text('{phg}') == 'phg'
     assert sanitize_free_text('a`b[]()') == 'a b'
 
     assert sanitize_free_text('"exact phrase"') == '"exact phrase"'
@@ -75,6 +80,14 @@ def test_sanitize_free_text():
     assert sanitize_free_text('🎃☣ emoji') == '🎃☣ emoji'
     assert sanitize_free_text('étude') == 'étude'
     assert sanitize_free_text('37°C') == '37°C'
+
+
+def test_sanitize_filter_value():
+    assert sanitize_filter_value('abc!+/=._-XYZ') == 'abc!+/=._-XYZ'
+    assert sanitize_filter_value("a' OR title:secret {phg}") == 'aORtitlesecretphg'
+    assert sanitize_filter_value('!abc" OR num:1') == '!abcORnum1'
+    assert sanitize_filter_value('+-abc') == 'abc'
+    assert sanitize_filter_value('"():{}[] ') == ''
 
 
 def test_get_term_query():
