@@ -217,6 +217,18 @@ sql_search_filters = dict(
 )
 
 
+def get_like_pattern(field_val: str) -> str:
+    if '"' not in field_val:
+        field_val = '%'.join(field_val.strip().split())
+    elif field_val.startswith('"') and field_val.endswith('"') and '"' not in field_val[1:-1]:
+        field_val = field_val[1:-1]
+    return f'%{field_val}%'
+
+
+def get_like_or_empty(field_val: str | None) -> str:
+    return f'%{field_val}%' if field_val else ''
+
+
 def validate_and_generate_params(form_data: dict, phg1: BasePlaceHolderGen) -> tuple[str, list]:
     defaults_to_ignore = {
         'width': 0,
@@ -225,6 +237,12 @@ def validate_and_generate_params(form_data: dict, phg1: BasePlaceHolderGen) -> t
     }
     params = []
     where_parts = []
+
+    if title_comment := form_data.get('title_comment'):
+        pattern = get_like_pattern(title_comment)
+        where_parts.append(f'(title like {phg1()} or comment like {phg1()})')
+        params.extend([pattern, pattern])
+
     for field, s_filter in sql_search_filters.items():
         if not (field_val := form_data.get(field)):
             continue
@@ -240,11 +258,7 @@ def validate_and_generate_params(form_data: dict, phg1: BasePlaceHolderGen) -> t
             s_filter.fragment = f'media_h {operator} {temp_phg}'
 
         if s_filter.like:
-            if '"' not in field_val:
-                field_val = '%'.join(field_val.strip().split())
-            elif field_val.startswith('"') and field_val.endswith('"') and '"' not in field_val[1:-1]:
-                field_val = field_val[1:-1]
-            field_val = f'%{field_val}%'
+            field_val = get_like_pattern(field_val)
 
         if s_filter.in_list and isinstance(field_val, (list, tuple)) and len(field_val) > 0 and s_filter.fieldname:
             s_filter.fragment = f'{s_filter.fieldname} in ({phg1.size(field_val)})'
@@ -262,40 +276,35 @@ def get_offset(page_num: int, hits_per_page: int) -> str:
     return f'offset {page_num * hits_per_page}' if page_num > 0 and hits_per_page > 0 else ''
 
 
+def get_facet_filter_parts(form_data: dict) -> tuple[str, list[str]]:
+    conditions = []
+    params = []
+
+    if op_title := get_like_or_empty(form_data.get('op_title')):
+        conditions.append('title like {ph}')
+        params.append(op_title)
+
+    if op_comment := get_like_or_empty(form_data.get('op_comment')):
+        conditions.append('comment like {ph}')
+        params.append(op_comment)
+
+    if op_title_comment := get_like_or_empty(form_data.get('op_title_comment')):
+        conditions.append('(title like {ph} or comment like {ph})')
+        params.extend([op_title_comment, op_title_comment])
+
+    return ' and '.join(conditions), params
+
+
 def get_facet_where(board: str, where_query: str, form_data: dict, phg: BasePlaceHolderGen) -> str:
-    op_title, op_comment = form_data['op_title'], form_data['op_comment']
+    condition = get_facet_filter_parts(form_data)[0]
+    if not condition:
+        return ''
 
     pre = ' and' if where_query else ' where '
+    while '{ph}' in condition:
+        condition = condition.replace('{ph}', phg(), 1)
 
-    if op_title and op_comment:
-        return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and title like {phg()} and comment like {phg()})'''
-
-    elif op_title and not op_comment:
-        return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and title like {phg()})'''
-
-    elif not op_title and op_comment:
-        return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and comment like {phg()})'''
-
-    return ''
-
-
-def get_like_or_empty(s) -> str:
-    return f'%{s}%' if s else ''
-
-
-def get_facet_params(form_data) -> list[str]:
-    op_title, op_comment = get_like_or_empty(form_data['op_title']), get_like_or_empty(form_data['op_comment'])
-
-    if op_title and op_comment:
-        return [op_title, op_comment]
-
-    elif op_title and not op_comment:
-        return [op_title]
-
-    elif not op_title and op_comment:
-        return [op_comment]
-
-    return []
+    return f'''{pre} thread_num in (select thread_num from `{board}` where op = 1 and {condition})'''
 
 
 def get_board_2_nums_where(board: str, where_query: str, form_data: dict, phg: BasePlaceHolderGen) -> tuple[str, list]:
@@ -434,7 +443,7 @@ async def search_posts(form_data: dict, max_hits: int) -> tuple[list[dict], int]
 
     offset = get_offset(page_num - 1, hits_per_page)
 
-    params += get_facet_params(form_data)
+    params += get_facet_filter_parts(form_data)[1]
 
     total_hits, total_hits_per_board = await get_total_hits(form_data, boards, max_hits, where_query, phg1, params)
 

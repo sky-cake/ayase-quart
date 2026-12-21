@@ -383,6 +383,73 @@
     font-size: 13px;
 }
 
+.search-panel .text-row {
+    display: flex;
+    align-items: center;
+    gap: var(--search-group-gap);
+
+    min-width: 0;
+}
+
+.search-panel .text-row-fields {
+    display: flex;
+    align-items: center;
+    gap: var(--search-group-gap);
+
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.search-panel .text-row-fields > input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.search-panel .either-toggle {
+    flex: 0 0 auto;
+
+    height: var(--control-height);
+    padding: 0 8px;
+
+    color: var(--color-text-secondary);
+    background: var(--color-input);
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+
+    font-size: 12px;
+
+    cursor: pointer;
+}
+
+.search-panel .either-toggle:hover {
+    color: var(--color-text);
+    border-color: var(--color-focus);
+}
+
+.search-panel .either-toggle[aria-pressed='true'] {
+    color: var(--color-accent-text);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.search-panel .basic-search .either-field,
+.search-panel .op-section .either-field {
+    display: none;
+}
+
+.search-panel .basic-search.either-active .either-field,
+.search-panel .op-section.either-active .either-field {
+    display: block;
+}
+
+.search-panel .basic-search.either-active input[name='title'],
+.search-panel .basic-search.either-active input[name='comment'],
+.search-panel .op-section.either-active input[name='op_title'],
+.search-panel .op-section.either-active input[name='op_comment'] {
+    display: none;
+}
+
 .search-panel input[type='text'],
 .search-panel input[type='number'],
 .search-panel input[type='date'],
@@ -961,10 +1028,7 @@
         margin: 0;
     }
 
-    .search_container .search-panel .basic-search,
-    .search_container .search-panel .op-section {
-        grid-template-columns: 1fr 1fr;
-    }
+
 
     .search_container #resulttop {
         flex: 1 1 auto;

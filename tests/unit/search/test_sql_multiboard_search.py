@@ -1,12 +1,23 @@
 import asyncio
 import re
+import sys
+import types
 from copy import deepcopy
 
 import pytest
 
-from ayase_quart import asagi_converter
-from ayase_quart.asagi_converter import search_posts
-from ayase_quart.db import db_q
+# `ayase_quart.boards` connects to the database at import time.
+# stub out so `ayase_quart.asagi_converter` can be imported without a live database.
+if 'ayase_quart.boards' not in sys.modules:
+    boards_stub = types.ModuleType('ayase_quart.boards')
+    boards_stub.boards = {'a': 'A', 'b': 'B'}
+    boards_stub.board_shortnames = ['a', 'b']
+    boards_stub.board_objects = []
+    sys.modules['ayase_quart.boards'] = boards_stub
+
+from ayase_quart import asagi_converter  # noqa: E402
+from ayase_quart.asagi_converter import search_posts  # noqa: E402
+from ayase_quart.db import db_q  # noqa: E402
 
 
 captured_queries: list[tuple[str, str, tuple]] = []
@@ -60,8 +71,10 @@ def base_form_data(boards: list[str]) -> dict:
         'tlop': '=',
         'cl': None,
         'clop': '=',
+        'title_comment': None,
         'op_title': None,
         'op_comment': None,
+        'op_title_comment': None,
         'board_2_nums': None,
         'order_by': 'desc',
         'hits_per_page': 10,
@@ -190,6 +203,70 @@ def test_multiboard_tl_clause_not_duplicated():
     for sql, _ in count_queries:
         # the length filter must appear exactly once per query, not once per accumulated board
         assert len(re.findall(r'length\(title\) = 10', sql, re.IGNORECASE)) == 1
+
+
+def test_multiboard_title_comment_default_is_and():
+    form_data = base_form_data(['a', 'b'])
+    form_data['title'] = 'daily'
+    form_data['comment'] = 'hello'
+
+    run_search(form_data)
+
+    for sql, params in get_queries('count'):
+        assert 'title like' in sql
+        assert 'comment like' in sql
+        assert 'title like' in sql and 'or comment like' not in sql
+        assert_placeholders_match_params(sql, params)
+        assert params == ('%daily%', '%hello%')
+
+
+def test_multiboard_title_comment_or_field():
+    form_data = base_form_data(['a', 'b'])
+    form_data['title_comment'] = 'daily'
+
+    run_search(form_data)
+
+    count_queries = get_queries('count')
+    assert len(count_queries) == 2
+    for sql, params in count_queries:
+        assert '(title like' in sql
+        assert 'or comment like' in sql
+        assert_placeholders_match_params(sql, params)
+        assert params == ('%daily%', '%daily%')
+
+
+def test_multiboard_op_title_comment_or_field():
+    form_data = base_form_data(['a', 'b'])
+    form_data['op_title_comment'] = 'daily'
+
+    run_search(form_data)
+
+    count_queries = get_queries('count')
+    assert len(count_queries) == 2
+    for sql, params in count_queries:
+        assert sql.count('thread_num in (select') == 1
+        assert 'op = 1 and (title like' in sql
+        assert 'or comment like' in sql
+        assert_placeholders_match_params(sql, params)
+        assert params == ('%daily%', '%daily%')
+
+
+def test_multiboard_op_title_comment_combined_with_op_title():
+    form_data = base_form_data(['a', 'b'])
+    form_data['op_title'] = 'daily'
+    form_data['op_title_comment'] = 'hello'
+
+    run_search(form_data)
+
+    count_queries = get_queries('count')
+    assert len(count_queries) == 2
+    for sql, params in count_queries:
+        assert sql.count('thread_num in (select') == 1
+        assert 'op = 1 and title like' in sql
+        assert '(title like' in sql
+        assert 'or comment like' in sql
+        assert_placeholders_match_params(sql, params)
+        assert params == ('%daily%', '%hello%', '%hello%')
 
 
 def test_multiboard_no_op_filter_unchanged():

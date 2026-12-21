@@ -205,6 +205,18 @@ class LnxSearch(BaseSearch):
                 return []
             query.append(tq)
 
+        if title_comment := q.title_comment:
+            terms = sanitize_free_text(title_comment)
+            if not terms:
+                return []
+
+            query.append({
+                'occur': 'must',
+                'normal': {
+                    'ctx': f'title:({terms}) OR comment:({terms})',
+                },
+            })
+
         if q.thread_nums:
             query.append(
                 {

@@ -1,14 +1,25 @@
 import asyncio
+import sys
+import types
 from collections import defaultdict
 
 import pytest
 
-from ayase_quart.configs import index_search_conf
-from ayase_quart import search as search_mod
-from ayase_quart.search import _get_posts_and_total_hits_fts
-from ayase_quart.search.post_metadata import board_2_int
-from ayase_quart.search.providers.lnx import LnxSearch
-from ayase_quart.search.query import IndexSearchQuery
+# `ayase_quart.boards` connects to the database at import time.
+# stub out so `ayase_quart.search` can be imported without a live database.
+if 'ayase_quart.boards' not in sys.modules:
+    boards_stub = types.ModuleType('ayase_quart.boards')
+    boards_stub.boards = {'a': 'A', 'b': 'B'}
+    boards_stub.board_shortnames = ['a', 'b']
+    boards_stub.board_objects = []
+    sys.modules['ayase_quart.boards'] = boards_stub
+
+from ayase_quart.configs import index_search_conf  # noqa: E402
+from ayase_quart import search as search_mod  # noqa: E402
+from ayase_quart.search import _get_posts_and_total_hits_fts  # noqa: E402
+from ayase_quart.search.post_metadata import board_2_int  # noqa: E402
+from ayase_quart.search.providers.lnx import LnxSearch  # noqa: E402
+from ayase_quart.search.query import IndexSearchQuery  # noqa: E402
 
 
 class FakeSearchProvider:
@@ -70,8 +81,10 @@ def base_form_data(boards: list[str]) -> dict:
         'tlop': '=',
         'cl': None,
         'clop': '=',
+        'title_comment': None,
         'op_title': None,
         'op_comment': None,
+        'op_title_comment': None,
         'order_by': 'desc',
         'hits_per_page': 50,
         'page': 1,
@@ -174,6 +187,66 @@ def test_plugin_board_2_nums_stays_separate_clause(fake_provider):
     assert final_q.board_2_thread_nums == {board_2_int('a'): {100, 101}}
     # ...and post restriction on num, as separate ANDed clauses
     assert final_q.board_2_nums == {board_2_int('a'): {123, 456}}
+
+
+def test_op_title_comment_is_passed_to_facet_query(fake_provider):
+    fake_provider.facet_pages = make_facet_pages({'a': [100]})
+    fake_provider.facet_total = 1
+
+    form_data = base_form_data(['a'])
+    form_data['op_title_comment'] = 'daily'
+
+    asyncio.run(_get_posts_and_total_hits_fts(form_data))
+
+    facet_q = fake_provider.facet_queries[0]
+    assert facet_q.op is True
+    assert facet_q.title_comment == 'daily'
+    assert facet_q.title is None
+    assert facet_q.comment is None
+
+
+def test_base_title_comment_is_passed_to_final_query(fake_provider):
+    form_data = base_form_data(['a'])
+    form_data['title_comment'] = 'daily'
+
+    asyncio.run(_get_posts_and_total_hits_fts(form_data))
+
+    final_q = fake_provider.search_queries[0]
+    assert final_q.title_comment == 'daily'
+    assert fake_provider.facet_queries == []
+
+
+def test_lnx_query_builder_title_and_comment_are_separate_clauses():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        title='daily',
+        comment='hello',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    assert {
+        'occur': 'must',
+        'normal': {'ctx': 'comment:hello'},
+    } in built
+    assert {
+        'occur': 'must',
+        'normal': {'ctx': 'title:daily'},
+    } in built
+
+
+def test_lnx_query_builder_title_comment_or_field():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        title_comment='daily',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    assert {
+        'occur': 'must',
+        'normal': {'ctx': 'title:(daily) OR comment:(daily)'},
+    } in built
 
 
 def test_lnx_query_builder_board_2_thread_nums():

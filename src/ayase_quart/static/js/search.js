@@ -36,7 +36,14 @@ function on_searchform_submit(event) {
         if (key === 'capcode' && value === "any") continue;
         if (key === 'date_mode') continue;
         if (key === 'date_preset') continue;
-        if (datePrefixes.some((prefix) => key.startsWith(prefix))) continue;
+        let is_date_prefix = false;
+        for (const prefix of datePrefixes) {
+            if (key.startsWith(prefix)) {
+                is_date_prefix = true;
+                break;
+            }
+        }
+        if (is_date_prefix) continue;
 
         if (operatorToBaseKey[key]) {
             const baseKeyValue = formData.get(operatorToBaseKey[key]);
@@ -323,10 +330,10 @@ function restore_date_fields() {
     const sp = new URLSearchParams(window.location.search);
     const mode_group = searchform.querySelector('.toggle-group[data-name="date_mode"]');
 
-    const set_mode = (mode) => {
+    function set_mode(mode) {
         searchform.querySelector(`input[name="date_mode"][value="${mode}"]`).checked = true;
         if (mode_group) refresh_binary_toggle(mode_group);
-    };
+    }
 
     // relative: ?date_rel=1h
     const preset = sp.get('date_rel');
@@ -379,6 +386,70 @@ function scroll_to_results() {
     }
 }
 
+const either_toggle_configs = [
+    {
+        containerSelector: '.basic-search',
+        bothFields: ['title', 'comment'],
+        eitherField: 'title_comment',
+    },
+    {
+        containerSelector: '.op-section',
+        bothFields: ['op_title', 'op_comment'],
+        eitherField: 'op_title_comment',
+    },
+];
+
+function get_either_toggle_config(button) {
+    for (const cfg of either_toggle_configs) {
+        if (button.closest(cfg.containerSelector)) return cfg;
+    }
+    return null;
+}
+
+function apply_either_mode(cfg, active) {
+    const container = searchform.querySelector(cfg.containerSelector);
+    if (!container) return;
+    const eitherInput = container.querySelector(`input[name="${cfg.eitherField}"]`);
+    const toggleButton = container.querySelector('.either-toggle');
+    if (!eitherInput || !toggleButton) return;
+
+    container.classList.toggle('either-active', active);
+    toggleButton.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+    for (const fieldName of cfg.bothFields) {
+        const input = container.querySelector(`input[name="${fieldName}"]`);
+        if (input) input.disabled = active;
+    }
+    eitherInput.disabled = !active;
+
+    if (active && !eitherInput.value) {
+        const titleInput = container.querySelector(`input[name="${cfg.bothFields[0]}"]`);
+        const commentInput = container.querySelector(`input[name="${cfg.bothFields[1]}"]`);
+        if (titleInput && titleInput.value) {
+            eitherInput.value = titleInput.value;
+        } else if (commentInput && commentInput.value) {
+            eitherInput.value = commentInput.value;
+        }
+    }
+}
+
+function on_either_toggle_click(e) {
+    const button = e.target.closest('.either-toggle');
+    if (!button) return;
+    const cfg = get_either_toggle_config(button);
+    if (!cfg) return;
+    const container = button.closest(cfg.containerSelector);
+    apply_either_mode(cfg, !container.classList.contains('either-active'));
+}
+
+function init_either_toggles() {
+    for (const cfg of either_toggle_configs) {
+        const container = searchform.querySelector(cfg.containerSelector);
+        if (!container) continue;
+        apply_either_mode(cfg, container.classList.contains('either-active'));
+    }
+}
+
 function init_search() {
     scroll_to_results();
     auto_select_single_board();
@@ -395,6 +466,7 @@ function init_search() {
     }
 
     restore_date_fields();
+    init_either_toggles();
 }
 
 if (searchform) {
@@ -405,6 +477,7 @@ if (searchform) {
     document.addEventListener('click', on_dropdown_btn_click);
     document.addEventListener('click', on_dropdown_option_click);
     document.addEventListener('click', on_document_click_dropdown);
+    document.addEventListener('click', on_either_toggle_click);
 
     const number_inputs = doc_query_all('#searchform input[type="number"]');
     for (const input of number_inputs) {

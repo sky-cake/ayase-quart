@@ -62,6 +62,9 @@ class SearchHandler:
                 if self.highlight:
                     hl_search_term_comment = self.form.comment.data if self.form.comment.data else None
                     hl_search_term_title = self.form.title.data if self.form.title.data else None
+                    if self.form.title_comment.data:
+                        hl_search_term_comment = self.form.title_comment.data
+                        hl_search_term_title = self.form.title_comment.data
                     post['comment'] = html_highlight(post['comment'], hl_search_term_comment)
                     post['title'] = html_highlight(post['title'], hl_search_term_title)
 

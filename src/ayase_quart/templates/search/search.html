@@ -71,15 +71,27 @@
             <div class="search-helper hidden" id="search-helper">{{ html_search_memo|safe }}</div>
             {% endif %}
 
-            <div class="basic-search">
-                {{ form.title(placeholder='Subject') }}
-                {{ form.comment(placeholder='Comment') }}
+            <div class="basic-search{{ ' either-active' if form.title_comment.data }}">
+                <div class="text-row">
+                    <div class="text-row-fields">
+                        {{ form.title(placeholder='Subject') }}
+                        {{ form.comment(placeholder='Comment') }}
+                        {{ form.title_comment(placeholder='Subject or Comment', class='either-field') }}
+                    </div>
+                    <button type="button" class="either-toggle" aria-pressed="{{ 'true' if form.title_comment.data else 'false' }}" title="Search either Subject or Comment">OR</button>
+                </div>
             </div>
 
-            <div class="filter-section op-section">
+            <div class="filter-section op-section{{ ' either-active' if form.op_title_comment.data }}">
                 <div class="group-card full">Search results must have OPs where...</div>
-                {{ form.op_title(placeholder='OP Subject') }}
-                {{ form.op_comment(placeholder='OP Comment') }}
+                <div class="text-row">
+                    <div class="text-row-fields">
+                        {{ form.op_title(placeholder='OP Subject') }}
+                        {{ form.op_comment(placeholder='OP Comment') }}
+                        {{ form.op_title_comment(placeholder='OP Subject or OP Comment', class='either-field') }}
+                    </div>
+                    <button type="button" class="either-toggle" aria-pressed="{{ 'true' if form.op_title_comment.data else 'false' }}" title="Search either OP Subject or OP Comment">OR</button>
+                </div>
             </div>
 
             <div class="filter-section boards-section">

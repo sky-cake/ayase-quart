@@ -12,6 +12,7 @@ class IndexSearchQuery:
     boards: list[int]
     comment: Optional[str] = None
     title: Optional[str] = None
+    title_comment: Optional[str] = None
     tl: Optional[int] = None
     tlop: Optional[str] = '='
     cl: Optional[int] = None
@@ -51,6 +52,7 @@ def get_index_search_query(params: dict, board_ints=None) -> IndexSearchQuery:
     q = IndexSearchQuery(
         comment=params['comment'],
         title=params['title'],
+        title_comment=params.get('title_comment'),
         boards=[board_2_int(board) for board in params['boards']] if not board_ints else board_ints,
     )
 

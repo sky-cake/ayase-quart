@@ -15,14 +15,15 @@ async def _get_posts_and_total_hits_fts(form_data: dict) -> tuple[list[dict], in
     index_searcher = get_index_search_provider()
     board_ints = [board_2_int(board) for board in form_data['boards']]
 
-    if form_data['op_title'] or form_data['op_comment']:
+    if form_data.get('op_title') or form_data.get('op_comment') or form_data.get('op_title_comment'):
         # two-step search,
-        # 1. find thread_nums per board for op_title, op_comment queries
+        # 1. find thread_nums per board for OP text queries
         # 2. search for those thread_nums while keeping board:thread_num integrity
         facet_q = IndexSearchQuery(
             op=True,
-            comment=form_data['op_comment'] if form_data['op_comment'] else None,
-            title=form_data['op_title'] if form_data['op_title'] else None,
+            comment=form_data.get('op_comment') or None,
+            title=form_data.get('op_title') or None,
+            title_comment=form_data.get('op_title_comment') or None,
             boards=board_ints,
             hits_per_page=index_search_conf.max_hits,
         )

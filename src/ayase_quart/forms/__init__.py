@@ -182,8 +182,10 @@ class SearchForm(StripForm):
     order_by = RadioField('Order By', default=None, choices=[('asc', 'asc'), ('desc', 'desc')], validate_choice=False)
     title = StringField('Subject', validators=[Optional(), Length(2, 256)])
     comment = StringField('Comment', validators=[Optional(), Length(2, 1024)])
+    title_comment = StringField('Subject or Comment', validators=[Optional(), Length(2, 1024)], description='Search posts matching either subject or comment')
     op_title = StringField('OP Subject', validators=[Optional(), Length(2, 256)], description='Search posts belonging to a thread matching this OP subject')
     op_comment = StringField('OP Comment', validators=[Optional(), Length(2, 1024)], description='Search posts belonging to a thread matching this OP comment.')
+    op_title_comment = StringField('OP Subject or Comment', validators=[Optional(), Length(2, 1024)], description='Search posts belonging to a thread matching either OP subject or OP comment')
     tl = IntegerField('Subject', validators=[Optional(), NumberRange(0, 100)])
     tlop = SelectField('Subject cmp', default=None, choices=valid_numeric_cmp_choices, validate_choice=False)
     cl = IntegerField('Comment', validators=[Optional(), NumberRange(0, 2_000)])
@@ -303,8 +305,18 @@ def validate_search_form(form: SearchForm):
 
     form.comment.data = strip_2_none(form.comment.data)
     form.title.data = strip_2_none(form.title.data)
+    form.title_comment.data = strip_2_none(form.title_comment.data)
     form.op_comment.data = strip_2_none(form.op_comment.data)
     form.op_title.data = strip_2_none(form.op_title.data)
+    form.op_title_comment.data = strip_2_none(form.op_title_comment.data)
+
+    if form.title_comment.data:
+        form.title.data = None
+        form.comment.data = None
+
+    if form.op_title_comment.data:
+        form.op_title.data = None
+        form.op_comment.data = None
 
     form.page.data = clamp_positive_int(form.page.data, 1)
 
