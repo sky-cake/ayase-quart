@@ -245,7 +245,39 @@ def test_lnx_query_builder_title_comment_or_field():
 
     assert {
         'occur': 'must',
-        'normal': {'ctx': 'title:(daily) OR comment:(daily)'},
+        'normal': {'ctx': '(title:daily) OR (comment:daily)'},
+    } in built
+
+
+def test_lnx_query_builder_title_comment_scopes_every_token():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        title_comment='+foo "bar baz" -qux',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    assert {
+        'occur': 'must',
+        'normal': {
+            'ctx': '(+title:foo title:"bar baz" -title:qux) OR (+comment:foo comment:"bar baz" -comment:qux)',
+        },
+    } in built
+
+
+def test_lnx_query_builder_title_comment_strips_field_prefixes():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        title_comment='title:skate comment:foo',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    assert {
+        'occur': 'must',
+        'normal': {
+            'ctx': '(title:title title:skate title:comment title:foo) OR (comment:title comment:skate comment:comment comment:foo)',
+        },
     } in built
 
 

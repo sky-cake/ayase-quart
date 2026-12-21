@@ -2,6 +2,7 @@ from ayase_quart.search.providers.lnx import (
     get_term_query,
     sanitize_filter_value,
     sanitize_free_text,
+    scope_free_text_to_field,
 )
 
 
@@ -82,12 +83,51 @@ def test_sanitize_free_text():
     assert sanitize_free_text('37°C') == '37°C'
 
 
+def test_sanitize_free_text_quotes_signs_and_wildcards():
+    assert sanitize_free_text('"unclosed + foo(bar) 100% sk*ate [baz]') == 'unclosed + foo bar 100% sk*ate baz'
+    assert sanitize_free_text("''unclosed' +foo ++bar 50%_done? \"*? ~^") == "''unclosed' +foo bar 50%_done? *? ~"
+    assert sanitize_free_text('+++"foo bar" baz(qux) 90% *x* {phg}:tag') == '"foo bar" baz qux 90% *x* phg tag'
+    assert sanitize_free_text('"don\'t" +"lazy dog" -"bad cat" 100%_done*') == '"don\'t" +"lazy dog" -"bad cat" 100%_done*'
+    assert sanitize_free_text('+++foo "bar baz 100% sk*ate?') == 'foo bar baz 100% sk*ate?'
+    assert sanitize_free_text("  +'quoted' ++ --- -x y% z* ^`{}()[]:") == "+'quoted' -x y% z*"
+    assert sanitize_free_text('sun and sky foo(bar) >70 {a}[b] ^a^b^ 3:30 a.b,c;d~e ... :: {phg} 100%_done?') == 'sun and sky foo bar 70 a b a b 3 30 a.b,c;d~e ... phg 100%_done?'
+    assert sanitize_free_text('"search ""engine" a.b,c;d~e ... :: {phg} 100%_done?') == '"search ""engine" a.b,c;d~e ... phg 100%_done?'
+    assert sanitize_free_text('title:skate comment:foo title:"unclosed comment:{bar}') == 'title skate comment foo title unclosed comment bar'
+
+
 def test_sanitize_filter_value():
     assert sanitize_filter_value('abc!+/=._-XYZ') == 'abc!+/=._-XYZ'
     assert sanitize_filter_value("a' OR title:secret {phg}") == 'aORtitlesecretphg'
     assert sanitize_filter_value('!abc" OR num:1') == '!abcORnum1'
     assert sanitize_filter_value('+-abc') == 'abc'
     assert sanitize_filter_value('"():{}[] ') == ''
+
+
+def test_scope_free_text_to_field():
+    assert scope_free_text_to_field('title', 'skate') == 'title:skate'
+    assert scope_free_text_to_field('comment', 'skate') == 'comment:skate'
+    assert scope_free_text_to_field('title', 'foo bar') == 'title:foo title:bar'
+    assert scope_free_text_to_field('title', 'foo  bar') == 'title:foo title:bar'
+
+    assert scope_free_text_to_field('title', '"exact phrase"') == 'title:"exact phrase"'
+    assert scope_free_text_to_field('comment', 'foo "bar baz"') == 'comment:foo comment:"bar baz"'
+    assert scope_free_text_to_field('title', '+devices +usb-c -adapter') == '+title:devices +title:usb-c -title:adapter'
+    assert scope_free_text_to_field('comment', '+"lazy dog" -"bad cat"') == '+comment:"lazy dog" -comment:"bad cat"'
+    assert scope_free_text_to_field('title', 'x AND y OR NOT z') == 'title:x AND title:y OR NOT title:z'
+
+    assert scope_free_text_to_field('title', 'étude') == 'title:étude'
+    assert scope_free_text_to_field('title', '') == ''
+    assert scope_free_text_to_field('title', 'AND OR NOT') == ''
+    assert scope_free_text_to_field('title', '+ -') == ''
+
+    assert scope_free_text_to_field('title', sanitize_free_text('"unclosed + foo(bar) 100% sk*ate [baz]')) == 'title:unclosed title:foo title:bar title:100% title:sk*ate title:baz'
+    assert scope_free_text_to_field('comment', sanitize_free_text("''unclosed' +foo ++bar 50%_done? \"*? ~^")) == "comment:''unclosed' +comment:foo comment:bar comment:50%_done? comment:*? comment:~"
+    assert scope_free_text_to_field('title', sanitize_free_text('+++"foo bar" baz(qux) 90% *x* {phg}:tag')) == 'title:"foo bar" title:baz title:qux title:90% title:*x* title:phg title:tag'
+    assert scope_free_text_to_field('comment', sanitize_free_text("  +'quoted' ++ --- -x y% z* ^`{}()[]:")) == "+comment:'quoted' -comment:x comment:y% comment:z*"
+    assert scope_free_text_to_field('title', sanitize_free_text('sun and sky foo(bar) >70 {a}[b] ^a^b^ 3:30 a.b,c;d~e ... :: {phg} 100%_done?')) == 'title:sun title:and title:sky title:foo title:bar title:70 title:a title:b title:a title:b title:3 title:30 title:a.b,c;d~e title:... title:phg title:100%_done?'
+    assert scope_free_text_to_field('comment', sanitize_free_text('sun and sky foo(bar) >70 "exact phrase" +foo -bar 100% sk*ate {phg}')) == 'comment:sun comment:and comment:sky comment:foo comment:bar comment:70 comment:"exact phrase" +comment:foo -comment:bar comment:100% comment:sk*ate comment:phg'
+    assert scope_free_text_to_field('title', sanitize_free_text('title:skate comment:foo')) == 'title:title title:skate title:comment title:foo'
+    assert scope_free_text_to_field('comment', sanitize_free_text('title:skate comment:foo')) == 'comment:title comment:skate comment:comment comment:foo'
 
 
 def test_get_term_query():
@@ -97,6 +137,8 @@ def test_get_term_query():
             'ctx': 'comment:foo bar 70',
         },
     }
+    assert get_term_query('title', 'sun and sky foo(bar) >70 {a}[b] ^a^b^ 3:30') == {'occur': 'must', 'normal': {'ctx': 'title:sun and sky foo bar 70 a b a b 3 30'}}
+    assert get_term_query('comment', 'sun and sky foo(bar) >70 "exact phrase" 100% sk*ate {phg}') == {'occur': 'must', 'normal': {'ctx': 'comment:sun and sky foo bar 70 "exact phrase" 100% sk*ate phg'}}
 
     assert get_term_query('comment', '::') is None
     assert get_term_query('comment', '') is None

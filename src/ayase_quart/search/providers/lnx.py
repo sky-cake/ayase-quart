@@ -46,6 +46,41 @@ def sanitize_free_text(text: str) -> str:
     return text
 
 
+def scope_free_text_to_field(fieldname: str, text: str) -> str:
+    """Prefix every literal token in sanitized free text with an LNX field."""
+    tokens = []
+    token = []
+    in_quotes = False
+    for char in text:
+        if char == '"':
+            in_quotes = not in_quotes
+            token.append(char)
+        elif char.isspace() and not in_quotes:
+            if token:
+                tokens.append(''.join(token))
+                token = []
+        else:
+            token.append(char)
+    if token:
+        tokens.append(''.join(token))
+
+    scoped = []
+    has_literal = False
+    for token in tokens:
+        if token in ('AND', 'OR', 'NOT'):
+            scoped.append(token)
+            continue
+        sign = ''
+        if token[0] in '+-':
+            sign = token[0]
+            token = token[1:]
+        if token:
+            scoped.append(f'{sign}{fieldname}:{token}')
+            has_literal = True
+
+    return ' '.join(scoped) if has_literal else ''
+
+
 def sanitize_filter_value(text: str) -> str:
     """Keep filter-field values as a single literal term, stripping LNX query syntax."""
     text = re.sub(r'[^A-Za-z0-9!+/=._-]', '', text)
@@ -216,10 +251,15 @@ class LnxSearch(BaseSearch):
             if not terms:
                 return []
 
+            title_terms = scope_free_text_to_field('title', terms)
+            comment_terms = scope_free_text_to_field('comment', terms)
+            if not title_terms or not comment_terms:
+                return []
+
             query.append({
                 'occur': 'must',
                 'normal': {
-                    'ctx': f'title:({terms}) OR comment:({terms})',
+                    'ctx': f'({title_terms}) OR ({comment_terms})',
                 },
             })
 
