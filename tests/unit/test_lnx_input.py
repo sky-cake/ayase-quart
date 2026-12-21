@@ -1,5 +1,6 @@
 from ayase_quart.search.providers.lnx import (
-    get_term_query,
+    PREFIX_ONLY_FUZZY_CONFIG,
+    get_text_queries,
     sanitize_filter_value,
     sanitize_free_text,
     scope_free_text_to_field,
@@ -130,20 +131,28 @@ def test_scope_free_text_to_field():
     assert scope_free_text_to_field('comment', sanitize_free_text('title:skate comment:foo')) == 'comment:title comment:skate comment:comment comment:foo'
 
 
-def test_get_term_query():
-    assert get_term_query('comment', 'foo(bar) >70') == {
-        'occur': 'must',
-        'normal': {
-            'ctx': 'comment:foo bar 70',
-        },
-    }
-    assert get_term_query('title', 'sun and sky foo(bar) >70 {a}[b] ^a^b^ 3:30') == {'occur': 'must', 'normal': {'ctx': 'title:sun and sky foo bar 70 a b a b 3 30'}}
-    assert get_term_query('comment', 'sun and sky foo(bar) >70 "exact phrase" 100% sk*ate {phg}') == {'occur': 'must', 'normal': {'ctx': 'comment:sun and sky foo bar 70 "exact phrase" 100% sk*ate phg'}}
+def test_get_text_queries():
+    assert PREFIX_ONLY_FUZZY_CONFIG == {'min_length_distance1': 1_000_000, 'min_length_distance2': 1_000_000}
+    assert get_text_queries(['comment'], 'foo(bar) >70') == [
+        {'occur': 'must', 'fuzzy': {'ctx': 'foo', 'fields': ['comment'], **PREFIX_ONLY_FUZZY_CONFIG}},
+        {'occur': 'must', 'fuzzy': {'ctx': 'bar', 'fields': ['comment'], **PREFIX_ONLY_FUZZY_CONFIG}},
+        {'occur': 'must', 'fuzzy': {'ctx': '70', 'fields': ['comment'], **PREFIX_ONLY_FUZZY_CONFIG}},
+    ]
+    assert get_text_queries(['title'], 'shoe') == [{'occur': 'must', 'fuzzy': {'ctx': 'shoe', 'fields': ['title'], **PREFIX_ONLY_FUZZY_CONFIG}}]
+    assert get_text_queries(['title', 'comment'], 'skate shoe') == [
+        {'occur': 'must', 'fuzzy': {'ctx': 'skate', 'fields': ['title', 'comment'], **PREFIX_ONLY_FUZZY_CONFIG}},
+        {'occur': 'must', 'fuzzy': {'ctx': 'shoe', 'fields': ['title', 'comment'], **PREFIX_ONLY_FUZZY_CONFIG}},
+    ]
 
-    assert get_term_query('comment', '::') is None
-    assert get_term_query('comment', '') is None
+    assert get_text_queries(['comment'], '+foo "bar baz" -qux') == [{'occur': 'must', 'normal': {'ctx': '+comment:foo comment:"bar baz" -comment:qux'}}]
+    assert get_text_queries(['title'], '"exact phrase"') == [{'occur': 'must', 'normal': {'ctx': 'title:"exact phrase"'}}]
+    assert get_text_queries(['title', 'comment'], '+foo "bar baz" -qux') == [{'occur': 'must', 'normal': {'ctx': '(+title:foo title:"bar baz" -title:qux) OR (+comment:foo comment:"bar baz" -comment:qux)'}}]
+
+    assert get_text_queries(['comment'], '::') == []
+    assert get_text_queries(['comment'], '') == []
+    assert get_text_queries(['comment'], 'AND OR NOT') == []
 
 
 if __name__=='__main__':
     test_sanitize_free_text()
-    test_get_term_query()
+    test_get_text_queries()

@@ -9,6 +9,13 @@ from .baseprovider import BaseSearch
 
 pk = POST_PK
 
+# LNX's fuzzy query is the only path that provides prefix matching.
+# Raising both thresholds disables edit-distance typo matching, leaving exact prefix matching.
+PREFIX_ONLY_FUZZY_CONFIG = {
+    'min_length_distance1': 1_000_000,
+    'min_length_distance2': 1_000_000,
+}
+
 
 def sanitize_free_text(text: str) -> str:
     """
@@ -46,8 +53,7 @@ def sanitize_free_text(text: str) -> str:
     return text
 
 
-def scope_free_text_to_field(fieldname: str, text: str) -> str:
-    """Prefix every literal token in sanitized free text with an LNX field."""
+def split_free_text_tokens(text: str) -> list[str]:
     tokens = []
     token = []
     in_quotes = False
@@ -63,10 +69,14 @@ def scope_free_text_to_field(fieldname: str, text: str) -> str:
             token.append(char)
     if token:
         tokens.append(''.join(token))
+    return tokens
 
+
+def scope_free_text_to_field(fieldname: str, text: str) -> str:
+    """Prefix every literal token in sanitized free text with an LNX field."""
     scoped = []
     has_literal = False
-    for token in tokens:
+    for token in split_free_text_tokens(text):
         if token in ('AND', 'OR', 'NOT'):
             scoped.append(token)
             continue
@@ -87,16 +97,41 @@ def sanitize_filter_value(text: str) -> str:
     return text.lstrip('+-')
 
 
-def get_term_query(fieldname: str, terms: str) -> dict | None:
+def get_text_queries(fieldnames: list[str], terms: str) -> list[dict]:
     terms = sanitize_free_text(terms)
-    if terms:
-        return {
+    if not terms:
+        return []
+    tokens = split_free_text_tokens(terms)
+    if not tokens:
+        return []
+
+    has_query_syntax = any(
+        token in ('AND', 'OR', 'NOT') or token.startswith(('+', '-')) or '"' in token
+        for token in tokens
+    )
+    if has_query_syntax:
+        scoped = [scope_free_text_to_field(field, terms) for field in fieldnames]
+        if not all(scoped):
+            return []
+        ctx = ' OR '.join(f'({s})' for s in scoped) if len(scoped) > 1 else scoped[0]
+        return [{
             'occur': 'must',
             'normal': {
-                'ctx': f'{fieldname}:{terms}',
+                'ctx': ctx,
+            },
+        }]
+
+    return [
+        {
+            'occur': 'must',
+            'fuzzy': {
+                'ctx': token,
+                'fields': fieldnames,
+                **PREFIX_ONLY_FUZZY_CONFIG,
             },
         }
-    return
+        for token in tokens
+    ]
 
 
 class LnxSearch(BaseSearch):
@@ -131,7 +166,7 @@ class LnxSearch(BaseSearch):
                 "writer_threads": index_search_conf.lnx.writer_threads,  # set to number of vcpus in config.toml
                 "writer_buffer": index_search_conf.lnx.writer_buffer,  # 256MB
                 "set_conjunction_by_default": True,  # default AND instead of OR for queries
-                "use_fast_fuzzy": False,  # only exact match
+                "use_fast_fuzzy": False,  # standard fuzzy queries; fast-fuzzy requires an index rebuild
                 "strip_stop_words": False,  # keep words like 'the' and 'with'
                 "auto_commit": 0,
             },
@@ -235,33 +270,22 @@ class LnxSearch(BaseSearch):
         """
         query = []
         if comment := q.comment:
-            tq = get_term_query('comment', comment)
-            if not tq:
+            queries = get_text_queries(['comment'], comment)
+            if not queries:
                 return []
-            query.append(tq)
+            query.extend(queries)
 
         if title := q.title:
-            tq = get_term_query('title', title)
-            if not tq:
+            queries = get_text_queries(['title'], title)
+            if not queries:
                 return []
-            query.append(tq)
+            query.extend(queries)
 
         if title_comment := q.title_comment:
-            terms = sanitize_free_text(title_comment)
-            if not terms:
+            queries = get_text_queries(['title', 'comment'], title_comment)
+            if not queries:
                 return []
-
-            title_terms = scope_free_text_to_field('title', terms)
-            comment_terms = scope_free_text_to_field('comment', terms)
-            if not title_terms or not comment_terms:
-                return []
-
-            query.append({
-                'occur': 'must',
-                'normal': {
-                    'ctx': f'({title_terms}) OR ({comment_terms})',
-                },
-            })
+            query.extend(queries)
 
         if q.thread_nums:
             query.append(
@@ -433,10 +457,10 @@ class LnxSearch(BaseSearch):
             )
 
         if q.media_filename:
-            tq = get_term_query('media_filename', q.media_filename)
-            if not tq:
+            queries = get_text_queries(['media_filename'], q.media_filename)
+            if not queries:
                 return []
-            query.append(tq)
+            query.extend(queries)
 
         if q.trip is not None:
             trip = sanitize_filter_value(q.trip)

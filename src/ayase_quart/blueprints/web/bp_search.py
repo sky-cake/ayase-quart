@@ -123,6 +123,7 @@ class SearchHandlerFTS(SearchHandler):
     <div class="mtb-1">Full text search is much faster than SQL search, but it may not have recent data. FTS also ignores some characters (e.g. *:,~.) while matching others (e.g. 我é°🎃)</div>
     These search operations are supported,
     <ul class="m-0 liststyle">
+        <li>Plain words use prefix matching without typo correction (e.g. <span class="codetext">skate</span> matches <span class="codetext">skateboard</span>, <span class="codetext">skates</span>, and <span class="codetext">skater</span>). Typos such as <span class="codetext">skote</span> do not match <span class="codetext">skate</span>.</li>
         <li><span class="codetext">"exact term" "exact term two"</span></li>
         <li><span class="codetext">+devices +usb-c -adapter</span> yields posts with "devices" and "usb-c" but not "adapter"</li>
         <li><span class="codetext">x AND y OR z</span></li>

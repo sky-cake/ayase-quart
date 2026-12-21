@@ -18,7 +18,7 @@ from ayase_quart.configs import index_search_conf  # noqa: E402
 from ayase_quart import search as search_mod  # noqa: E402
 from ayase_quart.search import _get_posts_and_total_hits_fts  # noqa: E402
 from ayase_quart.search.post_metadata import board_2_int  # noqa: E402
-from ayase_quart.search.providers.lnx import LnxSearch  # noqa: E402
+from ayase_quart.search.providers.lnx import PREFIX_ONLY_FUZZY_CONFIG, LnxSearch  # noqa: E402
 from ayase_quart.search.query import IndexSearchQuery  # noqa: E402
 
 
@@ -227,11 +227,11 @@ def test_lnx_query_builder_title_and_comment_are_separate_clauses():
 
     assert {
         'occur': 'must',
-        'normal': {'ctx': 'comment:hello'},
+        'fuzzy': {'ctx': 'hello', 'fields': ['comment'], **PREFIX_ONLY_FUZZY_CONFIG},
     } in built
     assert {
         'occur': 'must',
-        'normal': {'ctx': 'title:daily'},
+        'fuzzy': {'ctx': 'daily', 'fields': ['title'], **PREFIX_ONLY_FUZZY_CONFIG},
     } in built
 
 
@@ -245,7 +245,25 @@ def test_lnx_query_builder_title_comment_or_field():
 
     assert {
         'occur': 'must',
-        'normal': {'ctx': '(title:daily) OR (comment:daily)'},
+        'fuzzy': {'ctx': 'daily', 'fields': ['title', 'comment'], **PREFIX_ONLY_FUZZY_CONFIG},
+    } in built
+
+
+def test_lnx_query_builder_plain_multiword_text_uses_must_fuzzy_per_token():
+    board_int = board_2_int('a')
+    q = IndexSearchQuery(
+        boards=[board_int],
+        title='red shoe',
+    )
+    built = LnxSearch._query_builder(None, q)
+
+    assert {
+        'occur': 'must',
+        'fuzzy': {'ctx': 'red', 'fields': ['title'], **PREFIX_ONLY_FUZZY_CONFIG},
+    } in built
+    assert {
+        'occur': 'must',
+        'fuzzy': {'ctx': 'shoe', 'fields': ['title'], **PREFIX_ONLY_FUZZY_CONFIG},
     } in built
 
 
@@ -273,12 +291,11 @@ def test_lnx_query_builder_title_comment_strips_field_prefixes():
     )
     built = LnxSearch._query_builder(None, q)
 
-    assert {
-        'occur': 'must',
-        'normal': {
-            'ctx': '(title:title title:skate title:comment title:foo) OR (comment:title comment:skate comment:comment comment:foo)',
-        },
-    } in built
+    for token in ('title', 'skate', 'comment', 'foo'):
+        assert {
+            'occur': 'must',
+            'fuzzy': {'ctx': token, 'fields': ['title', 'comment'], **PREFIX_ONLY_FUZZY_CONFIG},
+        } in built
 
 
 def test_lnx_query_builder_board_2_thread_nums():
