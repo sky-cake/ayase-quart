@@ -34,7 +34,7 @@ def login_api_usr_required(func):
         if not bearer_token:
             return {'error': 'Missing Authorization header'}, 400
 
-        if not bearer_token.startswith('bearer '):
+        if not bearer_token.lower().startswith('bearer '):
             return {'error': 'Authorization header should be "bearer <token>"'}, 400
 
         token = bearer_token[7:]

@@ -683,10 +683,10 @@ def get_counts_from_posts(posts: list[dict]) -> tuple[int]:
     return nreplies, nimages
 
 
-async def generate_catalog(board: str, page_num: int=1):
+async def generate_catalog(board: str, page_num: int=1, html_output: bool=True):
     """
     - Generates the catalog structure.
-    - Returns html escaped titles and comments.
+    - Returns html escaped titles and comments, unless html_output=False in which case the raw database values are returned.
     """
     catalog_post_count = 150
     if not (rows := await get_page_threads(board, catalog_post_count, page_num)):
@@ -705,9 +705,10 @@ async def generate_catalog(board: str, page_num: int=1):
     if not posts:
         return []
 
-    for post in posts:
-        post['title'] = html_title(post['title'])
-        post['comment'] = html_comment(post['comment'], post['thread_num'], board)
+    if html_output:
+        for post in posts:
+            post['title'] = html_title(post['title'])
+            post['comment'] = html_comment(post['comment'], post['thread_num'], board)
 
     batch_size = 15
     return [
@@ -727,7 +728,7 @@ async def generate_catalog(board: str, page_num: int=1):
     ]
 
 
-async def generate_thread(board: str, thread_num: int) -> tuple[dict]:
+async def generate_thread(board: str, thread_num: int, html_output: bool=True) -> tuple[dict]:
     """Generates a thread.
 
     The post tuple is tuple[1]:
@@ -738,6 +739,9 @@ async def generate_thread(board: str, thread_num: int) -> tuple[dict]:
     OPs have these extra fields added to them compared to comments:
         - nreplies: int
         - nimages: int
+
+    With html_output=False the raw database values for title and comment
+    are returned instead of html escaped ones.
     """
 
     thread_query = f'''
@@ -767,8 +771,9 @@ async def generate_thread(board: str, thread_num: int) -> tuple[dict]:
         if not (comment := post['comment']):
             continue
 
-        post['title'] = html_title(post['title'])
-        post['comment'] = html_comment(comment, thread_num, board)
+        if html_output:
+            post['title'] = html_title(post['title'])
+            post['comment'] = html_comment(comment, thread_num, board)
 
     posts[0].update(threads_details[0])
     results = {'posts': posts}
