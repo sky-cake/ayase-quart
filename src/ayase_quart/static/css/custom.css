@@ -83,7 +83,6 @@ fieldset {
 .site-banner {
     margin-bottom: 8px;
     border: 1px solid var(--color-link);
-    border-top-width: 2px;
     border-radius: var(--radius-panel);
     background: linear-gradient(110deg, var(--color-surface), var(--color-panel)) padding-box;
     overflow-wrap: anywhere;
@@ -1513,6 +1512,29 @@ h3 {
         margin-left: 0;
         margin-right: 0;
     }
+
+    .site-banner-bar {
+        flex-flow: column nowrap;
+    }
+
+    .site-banner-brand,
+    .site-banner-bar .site-nav-group {
+        text-align: center;
+    }
+
+    .site-banner-bar .site-nav-group {
+        justify-content: center;
+    }
+
+    #settings_dropdown {
+        margin-inline-start: 0;
+    }
+
+    #settings_panel {
+        inset-inline: 0;
+        margin-inline: auto;
+    }
+
     div.post div.file .fileThumb {
         margin: 6px 8px 6px 0;
     }
