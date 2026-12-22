@@ -380,9 +380,15 @@ function auto_select_single_board() {
 }
 
 function highlight_search_matches(results, selector, query) {
-    const term = query.trim().replace(/^"+|"+$/g, '');
-    if (!term) return;
-    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+    const search_text = query.trim();
+    const phrase = search_text.replace(/^"+|"+$/g, '');
+    if (!phrase) return;
+
+    const terms = search_text.includes('"') ? [phrase] : phrase.split(/\s+/);
+    const escaped_terms = terms
+        .sort((a, b) => b.length - a.length)
+        .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const pattern = new RegExp(escaped_terms.join('|'), 'giu');
 
     for (const field of results.querySelectorAll(selector)) {
         const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
