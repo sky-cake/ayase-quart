@@ -91,9 +91,9 @@ class SearchHandlerSQL(SearchHandler):
     html_search_memo = """
     <div class="mtb-1">Slower search, but allows for more flexible queries.</div>
     <ul class="m-0 liststyle">
-        <li>Words separated by spaces will find posts containing both words in any order (e.g. dial tone)</li>
+        <li>Unquoted words match in the order entered, with any text between them (e.g. dial tone)</li>
         <li>Searches will match partial words (e.g. "ina" will find posts with "finally" or "original")</li>
-        <li>For exact phrases we recommend using full text search</li>
+        <li>Use double quotes in Subject or Comment to match an exact phrase (e.g. "dial tone")</li>
     </ul>
     """
     html_message_error: str = 'There seems to be a problem with the submitted query.'

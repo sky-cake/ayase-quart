@@ -324,6 +324,23 @@ def test_sql_like_wildcards_are_escaped():
         assert params == ('%100!%!_done!!%', '%50!%!_x%')
 
 
+@pytest.mark.parametrize(('comment', 'pattern'), [
+    ('in my life', '%in%my%life%'),
+    ('"in my life"', '%in my life%'),
+    ('100% done_now!', '%100!%%done!_now!!%'),
+])
+def test_sql_multiword_comment_search(comment: str, pattern: str):
+    form_data = base_form_data(['a'])
+    form_data['comment'] = comment
+
+    run_search(form_data)
+
+    assert captured_queries
+    for _kind, sql, params in captured_queries:
+        assert "escape '!'" in sql
+        assert params == (pattern,)
+
+
 def test_sql_postgres_numbered_placeholders_align_with_facet_and_board_nums(monkeypatch):
     class CounterPlaceholderGen:
         __slots__ = ('counter',)

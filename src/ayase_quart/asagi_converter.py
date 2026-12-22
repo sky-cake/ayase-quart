@@ -192,8 +192,9 @@ def escape_like_value(field_val: str) -> str:
 
 def get_like_pattern(field_val: str) -> str:
     if '"' not in field_val:
-        field_val = '%'.join(field_val.strip().split())
-    elif field_val.startswith('"') and field_val.endswith('"') and '"' not in field_val[1:-1]:
+        pattern = '%'.join(escape_like_value(word) for word in field_val.split())
+        return f'%{pattern}%'
+    if field_val.startswith('"') and field_val.endswith('"') and '"' not in field_val[1:-1]:
         field_val = field_val[1:-1]
     return f'%{escape_like_value(field_val)}%'
 
