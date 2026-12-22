@@ -187,25 +187,33 @@ async def v_thread(board: str, thread_num: int, is_admin: bool, logged_in: bool,
     post_2_quotelinks, thread_dict = await generate_thread(board, thread_num)
     p.check('queries')
 
-    thread_dict['posts'] = await fc.filter_reported_posts(thread_dict['posts'], is_authority=logged_in)
+    all_posts = thread_dict['posts']
+    posts = await fc.filter_reported_posts(all_posts, is_authority=logged_in)
     p.check('filter_reported')
 
-    if not thread_dict['posts'] or thread_dict['posts'][0]['op'] != 1:
+    if not posts or posts[0]['op'] != 1:
         abort(404)
 
     if can_post_delete:
         csrf_input = get_csrf_input()
-        for post in thread_dict['posts']:
+        for post in posts:
             post['t_nuke'] = get_nuke_btn_t(post['board_shortname'], post['num'], csrf_input)
     p.check('nuke_btns')
 
     # TODO: only count manually if we can't get the counts from the side tables
-    nreplies, nimages = get_counts_from_posts(thread_dict['posts'])
+    nreplies, nimages = get_counts_from_posts(posts)
 
     p.check('validate')
 
-    # posts_t = get_posts_t(thread_dict['posts'], post_2_quotelinks)
-    posts_t = get_posts_t_thread(thread_dict['posts'], post_2_quotelinks)
+    if len(posts) < len(all_posts):
+        visible_nums = {post['num'] for post in posts}
+        post_2_quotelinks = {
+            num: [reply_num for reply_num in replies if reply_num in visible_nums]
+            for num, replies in post_2_quotelinks.items()
+            if num in visible_nums
+        }
+
+    posts_t = get_posts_t_thread(posts, post_2_quotelinks)
     p.check('posts_t')
 
     title = f"/{board}/ #{thread_num}"

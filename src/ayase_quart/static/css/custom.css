@@ -240,9 +240,13 @@ div.op {
     display: inline;
 }
 
-div.reply {
+div.reply,
+.kuroba_entry {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border-subtle);
+}
+
+div.reply {
     display: table;
     min-width: 480px;
 }

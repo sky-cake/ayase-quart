@@ -3,7 +3,6 @@
 }
 
 .kuroba_replies_btn,
-.kuroba_goto_btn,
 #kuroba_back,
 #kuroba_close {
     background-color: var(--color-input);
@@ -55,6 +54,7 @@ div.post > .kuroba_replies_btn {
     box-sizing: border-box;
     margin: 0;
     padding: 0 0.5em 0 0.5em;
+    background-color: var(--color-page);
     z-index: 1101;
 }
 
@@ -89,12 +89,8 @@ div.post > .kuroba_replies_btn {
     display: flex;
     align-items: stretch;
     gap: 8px;
-    border-bottom: 1px solid var(--color-border-subtle);
+    margin-block: 6px;
     padding: 8px 2px;
-}
-
-.kuroba_entry:last-child {
-    border-bottom: none;
 }
 
 .kuroba_entry_content {
@@ -125,7 +121,18 @@ div.post > .kuroba_replies_btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2em;
+    background-color: var(--color-panel-raised);
+    background-color: light-dark(var(--color-border-subtle), var(--color-panel-raised));
+    border: none;
+}
+
+.kuroba_goto_btn::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateX(-2px) rotate(-45deg);
 }
 
 img.mtog[data-expanded='false'] {

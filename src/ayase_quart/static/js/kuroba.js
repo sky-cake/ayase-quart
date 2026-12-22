@@ -107,30 +107,29 @@ function kuroba_make_goto_btn(entry, num, board, thread_num = null) {
 	if (thread_num) {
 		goto_btn.dataset.thread = String(thread_num);
 	}
-	goto_btn.textContent = '→';
+	goto_btn.setAttribute('aria-label', 'Go to post');
 	goto_btn.title = 'Go to post';
 	entry.appendChild(goto_btn);
 }
 
 function kuroba_build_entry(num, board, highlight_num = null) {
-	const [entry, content, header] = kuroba_make_entry_shell(num);
-
 	const post_container = kuroba_post_container(num, board);
-
-	const post_info = post_container && post_container.querySelector('#pi' + num);
-	if (post_info) {
-		const datetime = post_info.querySelector('.dateTime');
-		if (datetime) {
-			header.appendChild(datetime.cloneNode(true));
-		}
+	if (!post_container) {
+		return kuroba_build_not_found(num);
 	}
 
-	const media_img = post_container && post_container.querySelector('.media_cont img.mtog');
+	const [entry, content, header] = kuroba_make_entry_shell(num);
+	const datetime = post_container.querySelector(`#pi${num} .dateTime`);
+	if (datetime) {
+		header.appendChild(datetime.cloneNode(true));
+	}
+
+	const media_img = post_container.querySelector('.media_cont img.mtog');
 	if (media_img) {
 		content.appendChild(kuroba_build_media(media_img));
 	}
 
-	const comment = post_container && post_container.querySelector('.postMessage');
+	const comment = post_container.querySelector('.postMessage');
 	if (comment) {
 		const blockquote = comment.cloneNode(false);
 		blockquote.removeAttribute('id');
@@ -229,10 +228,10 @@ function kuroba_build_loading() {
 	return div;
 }
 
-function kuroba_build_not_found() {
+function kuroba_build_not_found(num) {
 	const div = document.createElement('div');
 	div.classList.add('kuroba_empty');
-	div.textContent = 'Could not find post.';
+	div.textContent = `Post No.${num} is unavailable.`;
 	return div;
 }
 
@@ -247,29 +246,30 @@ function kuroba_build_cross_entry(num, board, data, highlight_num = null) {
 	const container = document.createElement('div');
 	container.innerHTML = data.html_content;
 	const post = container.querySelector('.post');
+	if (!post) {
+		return kuroba_build_not_found(num);
+	}
 
 	const [entry, content, header] = kuroba_make_entry_shell(num);
 
-	if (post) {
-		const datetime = post.querySelector('.dateTime');
-		if (datetime) {
-			header.appendChild(datetime.cloneNode(true));
-		}
+	const datetime = post.querySelector('.dateTime');
+	if (datetime) {
+		header.appendChild(datetime.cloneNode(true));
+	}
 
-		const media_img = post.querySelector('.media_cont img.mtog');
-		if (media_img) {
-			content.appendChild(kuroba_build_media(media_img));
-		}
+	const media_img = post.querySelector('.media_cont img.mtog');
+	if (media_img) {
+		content.appendChild(kuroba_build_media(media_img));
+	}
 
-		const comment = post.querySelector('.postMessage');
-		if (comment) {
-			const blockquote = document.createElement('blockquote');
-			blockquote.classList.add('postMessage');
-			blockquote.classList.add('kuroba_entry_comment');
-			blockquote.innerHTML = comment.innerHTML;
-			kuroba_highlight_quotelinks(blockquote, highlight_num);
-			content.appendChild(blockquote);
-		}
+	const comment = post.querySelector('.postMessage');
+	if (comment) {
+		const blockquote = document.createElement('blockquote');
+		blockquote.classList.add('postMessage');
+		blockquote.classList.add('kuroba_entry_comment');
+		blockquote.innerHTML = comment.innerHTML;
+		kuroba_highlight_quotelinks(blockquote, highlight_num);
+		content.appendChild(blockquote);
 	}
 
 	if (data.quotelinks && data.quotelinks.length > 0) {
@@ -351,7 +351,7 @@ function kuroba_render_replies_remote_view(view, body) {
 	}
 
 	for (const num of data.missing) {
-		body.appendChild(kuroba_build_not_found());
+		body.appendChild(kuroba_build_not_found(num));
 	}
 
 	if (data.posts.length === 0 && data.missing.length === 0 && !data.capped) {
@@ -378,7 +378,7 @@ function kuroba_render_modal() {
 		if (!data) {
 			body.appendChild(kuroba_build_loading());
 		} else if (!data.html_content) {
-			body.appendChild(kuroba_build_not_found());
+			body.appendChild(kuroba_build_not_found(view.num));
 		} else {
 			body.appendChild(kuroba_build_cross_entry(view.num, view.board, data));
 		}
