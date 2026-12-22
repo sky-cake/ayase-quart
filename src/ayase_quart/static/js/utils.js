@@ -103,12 +103,13 @@ function plural_past(val) {
  * @param {number} ts utc unix timestamp
  * @param {Date|undefined} now optional Date() object when calculating many
  * @param {Boolean|undefined} date_only Omit time/timezone, showing only the date
+ * @param {object|undefined} display_settings Override the saved date and time preferences
  * @returns {string} formatted timestamp
  */
-function format_timestamp(ts, now=undefined, date_only=false) {
-    const settings = typeof get_settings === 'function'
+function format_timestamp(ts, now=undefined, date_only=false, display_settings=undefined) {
+    const settings = display_settings ?? (typeof get_settings === 'function'
         ? get_settings()
-        : { display_relative_time: true, display_time: true, show_datetime: true };
+        : { display_relative_time: true, display_time: true, show_datetime: true });
 
     const postDate = new Date(ts * 1000);
     const _now = now ?? new Date();

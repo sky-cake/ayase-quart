@@ -3,6 +3,8 @@
     <meta charset="utf-8">
     <title>{% if tab_title %}{{ tab_title }}{% else %}{{ site_name }}{% endif %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/static/js/theme.js" {{ get_integrity("theme.js")|safe }}></script>
+    <link href="/static/css/themes.css" rel="stylesheet">
 {% if board == 'pol'%}
     <link href="/static/css/flags.css" rel="stylesheet" type="text/css">
     <link href="/static/css/polflags.css" rel="stylesheet" type="text/css">
@@ -21,12 +23,19 @@
 <body data-report-enabled="{{ 'true' if moderation_enabled else 'false' }}" data-search-endpoint="{{ post_menu_search_endpoint }}" data-upstream-host="{{ canonical_host }}" data-upstream-thread-path="{{ post_menu_thread_path }}" data-upstream-post-path="{{ post_menu_post_path }}">
     <span id="top_hidden"></span>
     <div id="body">
-        {% include 'nav.html' %}
+        {% include 'banner_site.html' %}
+        {% if board %}
+            <nav id="board_nav" class="mw1000 center" aria-label="Current board">
+                [
+                <a href="{{ board_objects_d[board]['upstream_catalog'] }}" rel="noreferrer" target="_blank">/{{ board }}/ on {{ canonical_name }}</a> /
+                {% if enable_board_index_web_routes %}<a href="/{{ board }}">Index</a> /{% endif %}
+                <a href="/{{ board }}/catalog">Catalog</a>
+                ]
+            </nav>
+        {% endif %}
         {% include 'macros/flash.html' %}
 
         {% block body %}{% endblock %}
-
-        {% include 'settings.html' %}
 
         {% if report_form_t %}
             {{ report_form_t|safe }}

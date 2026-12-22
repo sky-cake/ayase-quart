@@ -28,7 +28,7 @@
 
     overflow: hidden;
 
-    background: #17191b;
+    background: var(--color-input);
 }
 
 .gallery-grid .media_cont img,
@@ -482,11 +482,6 @@
         transparent
     );
 }
-
-.search-panel input[type='date'] {
-    color-scheme: dark;
-}
-
 
 .search-panel input[type='date'].date-empty {
     color: var(--color-placeholder);

@@ -231,8 +231,7 @@ function viewer_doc_keydown(event) {
 		return;
 	}
 
-	const settings_modal = document.getElementById('settings_modal');
-	if (settings_modal && settings_modal.style.display === 'block') {
+	if (event.defaultPrevented || document.getElementById('settings_dropdown')?.open) {
 		return;
 	}
 

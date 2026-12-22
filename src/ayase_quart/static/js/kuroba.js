@@ -508,8 +508,7 @@ function kuroba_doc_click(event) {
 }
 
 function kuroba_doc_keydown(event) {
-	const settings_modal = document.getElementById('settings_modal');
-	if (settings_modal && settings_modal.style.display === 'block') {
+	if (event.defaultPrevented || document.getElementById('settings_dropdown')?.open) {
 		return;
 	}
 

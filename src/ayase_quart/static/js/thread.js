@@ -323,8 +323,6 @@ function quotelink_preview_show(target_post, quotelink, backlink_num) {
     }
     preview.style.top = `${top}px`;
     preview.style.left = `${left}px`;
-    preview.style.border = "1px solid #686868ff";
-    preview.style.backgroundColor = "#282a2e";
 }
 
 function init_thread() {

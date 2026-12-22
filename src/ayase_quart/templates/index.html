@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="center mt-1">
-    <img id="logo" src="{{url_for('static', filename=logo_filename)}}"/>
-</div>
+<img id="logo" src="{{ url_for('static', filename='logo.png') }}" alt="">
 
 {% if board_objects %}
-<div class="mw800 mauto">
+{% set board_count = board_objects|length %}
+{% set two_column_rows = (board_count + 1) // 2 %}
+{% set three_column_rows = (board_count + 2) // 3 %}
+<div class="home-boards mauto">
     <h2>{{canonical_name}}</h2>
-    <ul class="ul3col">
+    <ul class="home-board-list">
         {% for board_object in board_objects %}
-            <li>
-                <a href="/{{ board_object.shortname }}/catalog">/{{ board_object.shortname }}/ - {{ board_object.name }}</a>
+            <li data-two-column="{{ loop.index0 // two_column_rows + 1 }}"
+                data-three-column="{{ loop.index0 // three_column_rows + 1 }}">
+                <a href="/{{ board_object.shortname }}/catalog">{{ board_object.shortname }} - {{ board_object.name }}</a>
             </li>
         {% endfor %}
     </ul>

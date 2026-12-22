@@ -170,7 +170,6 @@ def test_range_validation():
 def test_optional_none_allowed():
     RedisConfig.from_dict({'password': None})
     AppConfig.from_dict({'ssl_key': None})
-    SiteConfig.from_dict({'custom_banner': None})
 
 
 def test_search_plugins_default_disabled():
@@ -188,9 +187,9 @@ def test_check_cli_ok(monkeypatch, capsys):
 
 
 def test_explicit_values_preserved():
-    conf = SiteConfig.from_dict({'site_email': '', 'custom_banner': None})
+    conf = SiteConfig.from_dict({'site_email': '', 'anonymous_username': 'Guest'})
     assert conf.site_email == ''
-    assert conf.custom_banner is None
+    assert conf.anonymous_username == 'Guest'
 
     redis = RedisConfig.from_dict({'port': 1234, 'password': None, 'ssl': False})
     assert redis.port == 1234
@@ -209,7 +208,7 @@ def test_missing_required_keys_warn(capsys):
 
 
 def test_missing_keys_warn(capsys):
-    full = {'name': 'S', 'site_email': 'e', 'anonymous_username': 'a', 'custom_banner': 'b'}
+    full = {'name': 'S', 'site_email': 'e', 'anonymous_username': 'a'}
     SiteConfig.from_dict(full)
     assert "missing config key" not in capsys.readouterr().out
 
@@ -218,4 +217,3 @@ def test_missing_keys_warn(capsys):
     assert "missing config key 'name'" not in out
     assert "missing config key 'site_email'" in out
     assert "missing config key 'anonymous_username'" in out
-    assert "missing config key 'custom_banner', using None" in out

@@ -30,7 +30,6 @@ login_endpoint = '/login'
 name = 'Ayase Quart'
 site_email = ''
 anonymous_username = 'Anonymous'
-custom_banner = '' # html, empty string ('') to disable, default None == promo banner
 
 
 [archive]

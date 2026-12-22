@@ -48,11 +48,9 @@ async function handle_report_submit(event) {
 		} else {
 			const errorData = await response.json();
 			feedbackReport.textContent = errorData.message || 'An error occurred.';
-			feedbackReport.style.color = 'red';
 		}
 	} catch (error) {
 		feedbackReport.textContent = 'Unable to submit report. Please try again.';
-		feedbackReport.style.color = 'red';
 	}
 }
 

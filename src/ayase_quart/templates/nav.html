@@ -1,52 +1,26 @@
-{% include 'banner_site.html' %}
-{% if not index %}
-<div class="letters">
-    {{site_name}}: [
-        <a href="/">Home</a>
-        / <a href="{{url_for('bp_web_about.about')}}">About</a>
-        {% if stats_enabled %} / <a href="{{ url_for('bp_web_stats.v_stats') }}">Stats</a>{% endif %}
-        / <span id="settings_open" class="btnlink">Settings</span>
-    ]
-    {% if vanilla_search_enabled or index_search_enabled %}
-        <span class="inblk">Search:
-        {% if vanilla_search_enabled %}
-            [ <a href="{{ url_for('bp_web_vanilla_search.v_vanilla_search_get') }}">SQL</a> ]
-        {% endif %}
-        {% if index_search_enabled %}
-            [ <a href="{{ url_for('bp_web_index_search.v_index_search_get') }}">Full Text</a> ]
-        {% endif %}
-        </span>
-    {% endif %}
-    {% if board_objects %}
-        Boards:
-        [
-        {% for board_object in board_objects %}
-            <a href="/{{ board_object.shortname }}/catalog">{{ board_object.shortname }}</a>{{ ' /' if not loop.last }}
-        {% endfor %}
-        ]
+{% if (board_objects and not index) or logged_in or is_admin %}
+<nav class="site-banner-nav" aria-label="Boards and account">
+    {% if board_objects and not index %}
+        <div class="site-nav-group" role="group" aria-label="Boards">
+            {% for board_object in board_objects %}
+                <a href="/{{ board_object.shortname }}/catalog">{{ board_object.shortname }}</a>
+            {% endfor %}
+        </div>
     {% endif %}
 
-    {% if moderation_enabled and (logged_in or is_admin) %}
-        <br>
-        Admin: [
-
-        {% if is_admin %}
-            <a href="{{ url_for('bp_web_admin.users_index') }}">Users</a>
-            /
-        {% endif %}
-        <a href="{{ url_for('bp_web_admin.latest') }}">Latest OPs</a>
-        ]
-    {% endif %}
-
-    {% if (logged_in or is_admin) %}
-        <br>
-        Profile: [
+    {% if logged_in or is_admin %}
+        <div class="site-nav-group" role="group" aria-label="Moderation and account">
+            {% if moderation_enabled %}
+                {% if is_admin %}<a href="{{ url_for('bp_web_admin.users_index') }}">Users</a>{% endif %}
+                <a href="{{ url_for('bp_web_admin.latest') }}">Latest OPs</a>
+            {% endif %}
             <a href="{{ url_for('bp_web_moderation.reports_open') }}">Moderation</a>
-            /
-            <form action="{{ url_for('bp_web_auth.logout') }}" method="post" class="unset"><button class="btnlink" type="submit">Sign Out</button></form>
-        ]
+            <form action="{{ url_for('bp_web_auth.logout') }}" method="post">
+                <button class="btnlink" type="submit">Sign Out</button>
+            </form>
+        </div>
     {% endif %}
-</div>
+</nav>
 {% endif %}
 
 {% if endpoint() in [
@@ -59,15 +33,4 @@
     'bp_web_index_search.v_index_search_get',
 ] %}
 <span id="top"><a href="#top_hidden" title="Top"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"/></svg>Top</a><a href="#bottom_hidden" title="Bottom"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 0 1 1h3.293a.707.707 0 0 1 .5 1.207l-7.086 7.086a1 1 0 0 1-1.414 0l-7.086-7.086a.707.707 0 0 1 .5-1.207H8a1 1 0 0 0 1-1z"/></svg>Bottom</a></span>
-<br>
 {% endif %}
-
-<div id="board_nav" class="mw1000 center">
-{% if board %}
-[
-    <a href="{{board_objects_d[board]['upstream_catalog']}}" rel="noreferrer" target="_blank">/{{board}}/ on {{canonical_name}}</a> /
-    {% if enable_board_index_web_routes %}<a href="/{{ board }}">Index</a> /{% endif %}
-    <a href="/{{ board }}/catalog">Catalog</a>
-]
-{% endif %}
-</div>

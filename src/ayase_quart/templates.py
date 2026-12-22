@@ -32,7 +32,6 @@ render_constants = dict(
     stats_enabled=stats_conf.enabled,
     endpoint=lambda: request.endpoint,
     url_for=url_for,
-    custom_banner=site_conf.custom_banner,
     get_flashed_messages=get_flashed_messages,
     get_integrity=get_integrity,
     format_ts=ts_2_formatted,

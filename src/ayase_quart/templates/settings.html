@@ -1,59 +1,119 @@
-<div id="settings_overlay" hidden>
-    <div id="settings_modal" class="form" hidden>
-        <div class="modal_header">
-            <div class="modal_title">Settings</div>
+{% macro step_arrow(control, description, step) %}
+    <button type="button" data-setting-step="{{ step }}" aria-controls="{{ control }}" aria-label="{{ description }}" title="{{ description }}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true" focusable="false">
+            {% if step < 0 %}
+                <path d="M10.793 19.793a.707.707 0 0 0 1.207-.5V16a1 1 0 0 1 1-1h6a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-6a1 1 0 0 1-1-1V4.707a.707.707 0 0 0-1.207-.5l-6.94 6.94a1.207 1.207 0 0 0 0 1.707z"/>
+            {% else %}
+                <path d="M13.207 19.793a.707.707 0 0 1-1.207-.5V16a1 1 0 0 0-1-1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h6a1 1 0 0 0 1-1V4.707a.707.707 0 0 1 1.207-.5l6.94 6.94a1.207 1.207 0 0 1 0 1.707z"/>
+            {% endif %}
+        </svg>
+    </button>
+{% endmacro %}
+
+{% macro stepper(control, label, previous, next) %}
+    <div class="settings_field">
+        <label for="{{ control }}">{{ label }}</label>
+        <div class="settings_stepper">
+            {{ step_arrow(control, previous, -1) }}
+            {{ caller() }}
+            {{ step_arrow(control, next, 1) }}
         </div>
-        <div class="settings_group">
-            <div class="settings_field">
-                <label for="settings_font_size">Font size</label>
-                <input type="number" id="settings_font_size" min="6" max="26" step="1" value="12">
+    </div>
+{% endmacro %}
+
+<details id="settings_dropdown" hidden>
+    <summary id="settings_open">
+        Settings
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m6 9 6 6 6-6"/>
+        </svg>
+    </summary>
+    <div id="settings_panel" class="form" role="group" aria-label="Settings">
+        <div id="theme-picker" class="settings_group" hidden>
+            {% call stepper('site-theme', 'Theme', 'Previous theme', 'Next theme') %}
+                <select id="site-theme">
+                    <optgroup label="Dark">
+                        <option value="tomorrow">Tomorrow</option>
+                        <option value="midnight-blue">Midnight Blue</option>
+                        <option value="amethyst">Amethyst</option>
+                        <option value="pomegranate-noir">Pomegranate</option>
+                        <option value="espresso">Espresso</option>
+                        <option value="peach-ember">Peach</option>
+                        <option value="pine">Pine</option>
+                        <option value="christmas-hearth">Christmas</option>
+                        <option value="halloween-night">Halloween</option>
+                    </optgroup>
+                    <optgroup label="Light">
+                        <option value="paper">Paper</option>
+                        <option value="sea-glass">Sea Glass</option>
+                        <option value="miku">Miku</option>
+                        <option value="wasabi">Wasabi</option>
+                        <option value="yotsuba">Yotsuba</option>
+                        <option value="yotsuba-b">Yotsuba B</option>
+                        <option value="futaba">Futaba</option>
+                        <option value="burichan">Burichan</option>
+                        <option value="photon">Photon</option>
+                    </optgroup>
+                </select>
+            {% endcall %}
+        </div>
+        <div id="settings_appearance" class="settings_group">
+            {% call stepper('settings_font_family', 'Font', 'Previous font', 'Next font') %}
+                <select id="settings_font_family" name="font_family">
+                    <option value="sans-serif">Arial</option>
+                    <option value="system-ui">System UI</option>
+                    <option value="serif">Times New Roman</option>
+                    <option value="monospace">Monospace</option>
+                </select>
+            {% endcall %}
+            {% call stepper('settings_font_size', 'Font size (pt)', 'Decrease font size', 'Increase font size') %}
+                <input type="number" id="settings_font_size" name="font_size" min="6" max="26" step="1" value="12">
+            {% endcall %}
+            {% call stepper('settings_thumb_size', 'Thumbnail size (px)', 'Decrease thumbnail size', 'Increase thumbnail size') %}
+                <input type="number" id="settings_thumb_size" name="thumb_size" min="25" max="300" step="1" value="150">
+            {% endcall %}
+        </div>
+        <div id="settings_time" class="settings_group">
+            <div class="settings_time_example">
+                <div id="settings_time_preview" role="status"></div>
             </div>
             <div class="settings_field">
-                <label for="settings_thumb_size">Thumbnail size</label>
-                <input type="number" id="settings_thumb_size" min="25" max="300" step="1" value="100">
-            </div>
-        </div>
-        <div class="settings_group">
-            <div class="settings_field">
-                <input type="checkbox" id="settings_relative_time">
+                <input type="checkbox" id="settings_relative_time" name="display_relative_time">
                 <label for="settings_relative_time">Show relative time (e.g. 1 day ago)</label>
             </div>
             <div class="settings_field">
-                <input type="checkbox" id="settings_show_datetime">
+                <input type="checkbox" id="settings_show_datetime" name="show_datetime">
                 <label for="settings_show_datetime">Show date and time parts</label>
             </div>
             <div class="settings_field">
-                <input type="checkbox" id="settings_display_time">
+                <input type="checkbox" id="settings_display_time" name="display_time">
                 <label for="settings_display_time">Show time parts</label>
             </div>
         </div>
         <div class="settings_group">
             <div class="settings_field">
-                <input type="checkbox" id="settings_kurobaex_mode">
+                <input type="checkbox" id="settings_kurobaex_mode" name="kurobaex_mode">
                 <label for="settings_kurobaex_mode">KurobaEx mode (thread reply viewer)</label>
             </div>
             <div class="settings_field">
-                <input type="checkbox" id="settings_target_flash">
+                <input type="checkbox" id="settings_target_flash" name="target_flash">
                 <label for="settings_target_flash">Flash post when navigating to it</label>
             </div>
         </div>
         <div class="settings_group">
             <div class="settings_field">
-                <input type="checkbox" id="settings_show_media_hover">
+                <input type="checkbox" id="settings_show_media_hover" name="show_media_hover">
                 <label for="settings_show_media_hover">Show media on hover</label>
             </div>
             <div class="settings_field">
-                <input type="checkbox" id="settings_autoplay_videos">
+                <input type="checkbox" id="settings_autoplay_videos" name="autoplay_videos">
                 <label for="settings_autoplay_videos">Autoplay videos in media viewer</label>
             </div>
             <div class="settings_field">
-                <input type="checkbox" id="settings_mute_videos">
+                <input type="checkbox" id="settings_mute_videos" name="mute_videos">
                 <label for="settings_mute_videos">Mute videos in media viewer</label>
             </div>
         </div>
-        <div class="modal_footer">
-            <button id="settings_save" class="btn" type="button">Save</button>
-            <div id="settings_close" class="btn">Close</div>
-        </div>
+        <span id="settings_step_status" role="status"></span>
     </div>
-</div>
+</details>

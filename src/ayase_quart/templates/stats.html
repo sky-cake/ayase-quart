@@ -7,9 +7,6 @@
 <script type="text/javascript" defer src="/static/js/stats.js" {{ get_integrity("stats.js")|safe }}></script>
 {% endblock %}
 {% block body %}
-<div class="center mt-1">
-    <img id="logo" src="{{url_for('static', filename=logo_filename)}}"/>
-</div>
 <div class="mw1000 mauto">
     <div>
     </div>
@@ -26,8 +23,8 @@
         {% endfor %}
     </div>
 
-    <div id="loading" class="hidden center mt-1 green_bg">Loading...</div>
+    <div id="loading" class="hidden center mt-1 stats-loading">Loading...</div>
 
-    <canvas id="activityChart" class="m-2 rounded beige_bg"></canvas>
+    <canvas id="activityChart" class="m-2 rounded"></canvas>
 </div>
 {% endblock %}

@@ -50,7 +50,6 @@ bp = Blueprint("bp_web_app", __name__)
 async def v_index(is_admin: bool, logged_in: bool):
     return await render_controller(
         template_index,
-        logo_filename='logo.png',
         logged_in=logged_in,
         is_admin=is_admin,
     )

@@ -1,0 +1,262 @@
+/* Tomorrow is also the fallback when no theme is selected. */
+:root {
+    color-scheme: dark;
+    --color-page: #1d1f21;
+    --color-surface: #282a2e;
+    --color-input: #171a1f;
+    --color-text: #dddddd;
+    --color-link: #81a2be;
+    --color-subject: #b294bb;
+    --color-quote: #b5bd68;
+    --color-code: #55d67c;
+    --color-warning: #f09898;
+    --color-accent: #5539c7;
+    --color-accent-text: #ffffff;
+
+    --color-panel: color-mix(in srgb, var(--color-page) 55%, var(--color-input));
+    --color-panel-raised: color-mix(in srgb, var(--color-surface) 65%, var(--color-panel));
+    --color-border: color-mix(in srgb, var(--color-surface) 64%, var(--color-text));
+    --color-border-subtle: color-mix(in srgb, var(--color-surface) 86%, var(--color-text));
+    --color-text-secondary: color-mix(in srgb, var(--color-text) 88%, var(--color-surface));
+    --color-text-muted: color-mix(in srgb, var(--color-text) 78%, var(--color-surface));
+    --color-placeholder: var(--color-text-muted);
+    --color-link-hover: color-mix(in srgb, var(--color-link) 65%, var(--color-text));
+    --color-accent-hover: color-mix(in srgb, var(--color-accent) 85%, black);
+    --color-accent-active: color-mix(in srgb, var(--color-accent) 70%, black);
+    --color-checkbox: var(--color-accent);
+    --color-focus: var(--color-link);
+    --color-highlight: color-mix(in srgb, var(--color-subject) 10%, var(--color-surface));
+}
+
+:root[data-theme="midnight-blue"] {
+    --color-page: #0e1633;
+    --color-surface: #1a2548;
+    --color-input: #101832;
+    --color-text: #e9edff;
+    --color-link: #86ddec;
+    --color-subject: #f2ca82;
+    --color-quote: #b6d788;
+    --color-code: #a3eac8;
+    --color-warning: #ffacb3;
+    --color-accent: #3956ae;
+}
+
+:root[data-theme="amethyst"] {
+    --color-page: #22182d;
+    --color-surface: #362743;
+    --color-input: #201628;
+    --color-text: #f5eaf8;
+    --color-link: #e1b7fe;
+    --color-subject: #ffc1d9;
+    --color-quote: #bfd795;
+    --color-code: #9fe3c3;
+    --color-warning: #ffacaa;
+    --color-accent: #76489c;
+}
+
+:root[data-theme="pomegranate-noir"] {
+    --color-page: #25121c;
+    --color-surface: #381c2a;
+    --color-input: #1e1018;
+    --color-text: #f8e4ea;
+    --color-link: #ff93ac;
+    --color-subject: #ffb4bf;
+    --color-quote: #bed79c;
+    --color-code: #98dfcf;
+    --color-warning: #ffb18f;
+    --color-accent: #9e3458;
+}
+
+:root[data-theme="espresso"] {
+    --color-page: #251a15;
+    --color-surface: #392922;
+    --color-input: #201511;
+    --color-text: #f6e9dc;
+    --color-link: #f5be86;
+    --color-subject: #ffd4a7;
+    --color-quote: #c8d397;
+    --color-code: #b8daa4;
+    --color-warning: #ffa994;
+    --color-accent: #8e512e;
+}
+
+:root[data-theme="peach-ember"] {
+    --color-page: #281916;
+    --color-surface: #402825;
+    --color-input: #231411;
+    --color-text: #fff0e7;
+    --color-link: #ffad8f;
+    --color-subject: #ffd0b3;
+    --color-quote: #d4d99b;
+    --color-code: #a6dcd0;
+    --color-warning: #ff9b9d;
+    --color-accent: #a24c35;
+}
+
+:root[data-theme="pine"] {
+    --color-page: #14231e;
+    --color-surface: #23382e;
+    --color-input: #101f19;
+    --color-text: #e9f2e9;
+    --color-link: #9dddc6;
+    --color-subject: #f2d98c;
+    --color-quote: #bbd697;
+    --color-code: #98e4b4;
+    --color-warning: #ffb4a7;
+    --color-accent: #2e6b56;
+}
+
+:root[data-theme="christmas-hearth"] {
+    --color-page: #10241b;
+    --color-surface: #1b3829;
+    --color-input: #0e2018;
+    --color-text: #fbf0dd;
+    --color-link: #ff999f;
+    --color-subject: #ffcb83;
+    --color-quote: #aee0b6;
+    --color-code: #b5e1d2;
+    --color-warning: #ffc2a0;
+    --color-accent: #9c293d;
+}
+
+:root[data-theme="halloween-night"] {
+    --color-page: #180f22;
+    --color-surface: #2b1b38;
+    --color-input: #130b1c;
+    --color-text: #f6e8ff;
+    --color-link: #ffab64;
+    --color-subject: #d7a8f2;
+    --color-quote: #c3db83;
+    --color-code: #baadeb;
+    --color-warning: #ff9d99;
+    --color-accent: #a14d1e;
+}
+
+:root[data-theme="paper"] {
+    color-scheme: light;
+    --color-page: #f7f4ed;
+    --color-surface: #eee9df;
+    --color-input: #fffdf7;
+    --color-text: #302d28;
+    --color-link: #325779;
+    --color-subject: #774725;
+    --color-quote: #486127;
+    --color-code: #236248;
+    --color-warning: #9b342c;
+    --color-accent: #385b77;
+}
+
+:root[data-theme="sea-glass"] {
+    color-scheme: light;
+    --color-page: #e7f5f0;
+    --color-surface: #d3ebe4;
+    --color-input: #f4fdf9;
+    --color-text: #1e3632;
+    --color-link: #145e62;
+    --color-subject: #2b535f;
+    --color-quote: #42601f;
+    --color-code: #12624a;
+    --color-warning: #973d40;
+    --color-accent: #236463;
+}
+
+:root[data-theme="miku"] {
+    color-scheme: light;
+    --color-page: #d2ffee;
+    --color-surface: #b6ddde;
+    --color-input: #f2fffc;
+    --color-text: #122c2c;
+    --color-link: #004b58;
+    --color-subject: #0a4627;
+    --color-quote: #3b4b11;
+    --color-code: #14554e;
+    --color-warning: #8e2b3b;
+    --color-accent: #146171;
+}
+
+:root[data-theme="wasabi"] {
+    color-scheme: light;
+    --color-page: #f7f9b0;
+    --color-surface: #c6ea7a;
+    --color-input: #ffffea;
+    --color-text: #282e13;
+    --color-link: #4b4f10;
+    --color-subject: #39336a;
+    --color-quote: #345967;
+    --color-code: #31531c;
+    --color-warning: #892e28;
+    --color-accent: #536522;
+}
+
+:root[data-theme="yotsuba"] {
+    color-scheme: light;
+    --color-page: #fff8e9;
+    --color-surface: #f0ddd2;
+    --color-input: #fffaf3;
+    --color-text: #532c28;
+    --color-link: #8c2928;
+    --color-subject: #801d2d;
+    --color-quote: #4d5d21;
+    --color-code: #256046;
+    --color-warning: #a72b2b;
+    --color-accent: #8c3833;
+}
+
+:root[data-theme="yotsuba-b"] {
+    color-scheme: light;
+    --color-page: #eff1fd;
+    --color-surface: #dde1f6;
+    --color-input: #f9faff;
+    --color-text: #28283d;
+    --color-link: #403d7b;
+    --color-subject: #582e71;
+    --color-quote: #476120;
+    --color-code: #255f47;
+    --color-warning: #a02f46;
+    --color-accent: #534d88;
+}
+
+:root[data-theme="futaba"] {
+    color-scheme: light;
+    --color-page: #ffffee;
+    --color-surface: #f0e0d6;
+    --color-input: #ffffff;
+    --color-text: #800000;
+    --color-link: #800000;
+    --color-link-hover: #ae1616;
+    --color-subject: #9a240f;
+    --color-quote: #4f6017;
+    --color-code: #2d5e46;
+    --color-warning: #a72b2b;
+    --color-accent: #8c3833;
+}
+
+:root[data-theme="burichan"] {
+    color-scheme: light;
+    --color-page: #eef2ff;
+    --color-surface: #d6daf0;
+    --color-input: #ffffff;
+    --color-text: #191923;
+    --color-link: #34345c;
+    --color-link-hover: #9e1717;
+    --color-subject: #0f0c5d;
+    --color-quote: #4a5b16;
+    --color-code: #255d45;
+    --color-warning: #9e2539;
+    --color-accent: #4e4a7c;
+}
+
+:root[data-theme="photon"] {
+    color-scheme: light;
+    --color-page: #eeeeee;
+    --color-surface: #dddddd;
+    --color-input: #ffffff;
+    --color-text: #333333;
+    --color-link: #505050;
+    --color-link-hover: #174d9b;
+    --color-subject: #433765;
+    --color-quote: #445922;
+    --color-code: #255a45;
+    --color-warning: #942e32;
+    --color-accent: #505050;
+}

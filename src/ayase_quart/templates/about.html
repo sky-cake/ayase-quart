@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 
-<div class="center mt-1"><img id="logo" src="{{url_for('static', filename='logo.png')}}"/></div>
+<img id="logo" src="{{ url_for('static', filename='logo.png') }}" alt="">
 <div class="mw800 mauto">
 <h2>About</h2>
 
@@ -19,6 +19,7 @@ AQ supports MySQL and SQLite, so it's compatible with <a href="https://github.co
 <h2 id="news">News</h2>
 
 <ul>
+    <li>- [2026-12-22] [enhance] Theme selection; Settings + UI polish.
     <li>- [2026-12-20] [enhance] Search subject OR comment with a single value.
     <li>- [2026-11-27] [fix] /fts multi-board search pagination.
     <li>- [2026-11-27] [fix] /sql multi-board search.

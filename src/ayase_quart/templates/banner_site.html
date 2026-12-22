@@ -1,5 +1,21 @@
-{% if custom_banner is none %}
-    <div class="center p4">The <a href="https://github.com/sky-cake/ayase-quart">latest source code for ayasequart.org is available</a> for free under the GNU AGPLv3 license.</div>
-{% elif custom_banner %}
-    <div class="center p4">{{custom_banner}}</div>
-{% endif %}
+<header class="site-banner">
+    <div class="site-banner-bar">
+        <a class="site-banner-brand" href="/">{{ site_name|e }}</a>
+        <nav class="site-nav-group" aria-label="Site navigation">
+            <a href="{{ url_for('bp_web_about.about') }}">About</a>
+            {% if stats_enabled %}<a href="{{ url_for('bp_web_stats.v_stats') }}">Stats</a>{% endif %}
+            {% if vanilla_search_enabled or index_search_enabled %}
+                <div class="site-nav-group" role="group" aria-label="Search">
+                    {% if vanilla_search_enabled %}
+                        <a href="{{ url_for('bp_web_vanilla_search.v_vanilla_search_get') }}">SQL</a>
+                    {% endif %}
+                    {% if index_search_enabled %}
+                        <a href="{{ url_for('bp_web_index_search.v_index_search_get') }}">Full Text</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </nav>
+        {% include 'settings.html' %}
+    </div>
+    {% include 'nav.html' %}
+</header>

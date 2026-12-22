@@ -4,23 +4,30 @@ const boardDataCache = new Map();
 const boardColorAssignments = new Map();
 let chart;
 
-const palette = [
-    "#1f77b4", // strong blue
-    "#d62728", // strong red
-    "#2ca02c", // strong green
-    "#9467bd", // deep purple
-    "#ff7f0e", // bold orange
-    "#8c564b", // deep brown
-    "#17becf", // bright teal
-    "#7f7f7f", // dark gray
-    "#bcbd22", // strong yellow-green
-    "#e377c2"  // strong pink
+const light_chart_palette = [
+    '#1f69a2', '#ad2735', '#26752d', '#7550a3', '#a55204',
+    '#80534a', '#127778', '#5f6470', '#696a0b', '#a04479',
 ];
+const dark_chart_palette = [
+    '#70b9f6', '#ff8990', '#79ce80', '#c4a3f4', '#ffb171',
+    '#da9d85', '#63d2d4', '#abb3c1', '#d6da6d', '#ef9fce',
+];
+let chart_palette = dark_chart_palette;
 
-function getColor(board) {
+function apply_chart_theme() {
+    const style = getComputedStyle(document.documentElement);
+    chart_palette = style.colorScheme === 'light' ? light_chart_palette : dark_chart_palette;
+    Chart.defaults.color = style.getPropertyValue('--color-text').trim();
+    Chart.defaults.borderColor = getComputedStyle(document.getElementById('activityChart')).borderTopColor;
+    if (chart) {
+        chart.update('none');
+    }
+}
+
+function get_board_color_index(board) {
     if (!boardColorAssignments.has(board)) {
-        const nextColorIndex = boardColorAssignments.size % palette.length;
-        boardColorAssignments.set(board, palette[nextColorIndex]);
+        const nextColorIndex = boardColorAssignments.size % chart_palette.length;
+        boardColorAssignments.set(board, nextColorIndex);
     }
     return boardColorAssignments.get(board);
 }
@@ -38,7 +45,6 @@ function random_sort_order() {
 }
 
 function initChart() {
-    Chart.defaults.color = '#000000';
     const ctx = document.getElementById('activityChart').getContext('2d');
     chart = new Chart(ctx, {
         type: 'line',
@@ -121,13 +127,17 @@ function populateDatasets(board, data, allMonths, datasets) {
         fractions.push(entry ? entry.fraction : null);
     }
 
-    const color = getColor(board);
+    const color_index = get_board_color_index(board);
+
+    function get_board_series_color() {
+        return chart_palette[color_index];
+    }
 
     datasets.push({
         label: `${board}`,
         data: postCounts,
-        backgroundColor: color,
-        borderColor: color,
+        backgroundColor: get_board_series_color,
+        borderColor: get_board_series_color,
         fill: false,
         stepped: "middle"
     });
@@ -136,8 +146,8 @@ function populateDatasets(board, data, allMonths, datasets) {
         label: `% of ${board}`,
         data: fractions,
         type: 'scatter',
-        backgroundColor: color,
-        borderColor: color,
+        backgroundColor: get_board_series_color,
+        borderColor: get_board_series_color,
         pointStyle: 'star',
         radius: 5,
         hoverRadius: 7,
@@ -237,5 +247,7 @@ function initButtons() {
     document.getElementById('clear-all').addEventListener('click', handleClearAllClick);
 }
 
+apply_chart_theme();
 initChart();
 initButtons();
+document.addEventListener('site-theme-change', apply_chart_theme);
