@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
 	autoplay_videos: true,
 	mute_videos: false,
 	target_flash: true,
+	highlight_search_text: true,
 };
 
 let temporary_settings = null;
@@ -61,6 +62,7 @@ function apply_appearance_settings(settings) {
 function apply_settings(settings = get_settings()) {
 	apply_appearance_settings(settings);
 	document.documentElement.classList.toggle('target_flash_on', !!settings.target_flash);
+	document.documentElement.classList.toggle('search_highlight_on', !!settings.highlight_search_text);
 }
 
 function read_settings_size(input, fallback) {

@@ -379,6 +379,49 @@ function auto_select_single_board() {
     board_inputs[0].checked = true; // checked works with checkbox & radio inputs
 }
 
+function highlight_search_matches(results, selector, query) {
+    const term = query.trim().replace(/^"+|"+$/g, '');
+    if (!term) return;
+    const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+
+    for (const field of results.querySelectorAll(selector)) {
+        const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+        const text_nodes = [];
+        while (walker.nextNode()) {
+            text_nodes.push(walker.currentNode);
+        }
+
+        for (const node of text_nodes) {
+            const text = node.data;
+            const matches = Array.from(text.matchAll(pattern));
+            if (!matches.length) continue;
+
+            const fragment = document.createDocumentFragment();
+            let end = 0;
+            for (const match of matches) {
+                fragment.append(text.slice(end, match.index));
+                const highlight = document.createElement('span');
+                highlight.className = 'hl_magenta';
+                highlight.textContent = match[0];
+                fragment.append(highlight);
+                end = match.index + match[0].length;
+            }
+            fragment.append(text.slice(end));
+            node.replaceWith(fragment);
+        }
+    }
+}
+
+function highlight_search_results() {
+    const results = document.querySelector('#resulttop > .board');
+    if (!results) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const either_term = params.get('title_comment')?.trim();
+    highlight_search_matches(results, '.post_subject .subject', either_term || params.get('title') || '');
+    highlight_search_matches(results, '.postMessage', either_term || params.get('comment') || '');
+}
+
 function scroll_to_results() {
     const results = document.getElementById('resulttop');
     if (results && results.querySelector('.board, .gallery-grid')) {
@@ -451,6 +494,7 @@ function init_either_toggles() {
 }
 
 function init_search() {
+    highlight_search_results();
     scroll_to_results();
     auto_select_single_board();
 

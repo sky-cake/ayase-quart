@@ -149,7 +149,6 @@ nginx_x_accel_redirect_path = '' # e.g. '/x_accel_redirect1'
 
 [vanilla_search]
 enabled = true
-highlight = false # highlight results?
 hits_per_page = 50
 max_hits = 1_000
 multi_board_search = false # allow searching multiple boards at once?
@@ -157,7 +156,6 @@ multi_board_search = false # allow searching multiple boards at once?
 
 [index_search]
 enabled = true
-highlight = false # highlight results?
 hits_per_page = 50
 max_hits = 1_000
 provider = 'lnx' # 'lnx'

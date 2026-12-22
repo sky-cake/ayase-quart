@@ -118,23 +118,6 @@ def replace_newlines_except_in_code(html: str):
     return ''.join(parts)
 
 
-def html_highlight(html: str, term: str, klass: str='hl_magenta') -> str:
-    if not term or not html:
-        return html
-
-    pattern = re.compile(re.escape(term.strip().strip('\"')), re.IGNORECASE)
-
-    def highlight_match(match):
-        return f'<span class="{klass}">{match.group(0)}</span>'
-
-    parts = re.split(r'(<[^>]+>)', html)
-    highlighted_parts = [
-        pattern.sub(highlight_match, part) if not part.startswith('<') else part
-        for part in parts
-    ]
-    return ''.join(highlighted_parts)
-
-
 greentext_re = re.compile(r'^[\t ]*&gt;(?!&gt;\d)(.*)$', re.MULTILINE)
 greentext_sub = r'<span class="quote">&gt;\1</span>'
 def html_greentext(comment: str):

@@ -8,7 +8,7 @@ from wtforms import SelectChoice
 from ...configs import app_conf, index_search_conf, search_plugins_conf, site_conf, vanilla_search_conf
 from ...forms import REL_DATE_PRESETS, SearchFormFTS, SearchForm, SearchFormSQL
 from ...moderation import fc
-from ...posts.comments import html_comment, html_highlight
+from ...posts.comments import html_comment
 from ...posts.template_optimizer import (
     get_media_img_t,
     get_nuke_btn_t,
@@ -31,7 +31,6 @@ class SearchHandler:
     html_message_error: str
     enabled: bool
     multi_board_search: bool
-    highlight: bool
     nuke_csrf_input: str = None
     board_2_nums: dict[str, set[int]] = dict()
 
@@ -59,15 +58,6 @@ class SearchHandler:
             for post in posts:
 
                 post['comment'] = html_comment(post['comment'], post['thread_num'], post['board_shortname'])
-
-                if self.highlight:
-                    hl_search_term_comment = self.form.comment.data if self.form.comment.data else None
-                    hl_search_term_title = self.form.title.data if self.form.title.data else None
-                    if self.form.title_comment.data:
-                        hl_search_term_comment = self.form.title_comment.data
-                        hl_search_term_title = self.form.title_comment.data
-                    post['comment'] = html_highlight(post['comment'], hl_search_term_comment)
-                    post['title'] = html_highlight(post['title'], hl_search_term_title)
 
                 if self.nuke_csrf_input:
                     post['t_nuke'] = get_nuke_btn_t(post['board_shortname'], post['num'], self.nuke_csrf_input)
@@ -98,7 +88,6 @@ class SearchHandlerSQL(SearchHandler):
     form_title = f'{site_conf.name} SQL Search'
     enabled: bool = vanilla_search_conf.enabled
     multi_board_search: bool = vanilla_search_conf.multi_board_search
-    highlight: bool = vanilla_search_conf.highlight
     html_search_memo = """
     <div class="mtb-1">Slower search, but allows for more flexible queries.</div>
     <ul class="m-0 liststyle">
@@ -118,7 +107,6 @@ class SearchHandlerFTS(SearchHandler):
     form_title = f'{site_conf.name} FTS Search'
     enabled: bool = index_search_conf.enabled
     multi_board_search: bool = index_search_conf.multi_board_search
-    highlight: bool = index_search_conf.highlight
     html_search_memo = """
     <div class="mtb-1">Full text search is much faster than SQL search, but it may not have recent data. FTS also ignores some characters (e.g. *:,~.) while matching others (e.g. 我é°🎃)</div>
     These search operations are supported,

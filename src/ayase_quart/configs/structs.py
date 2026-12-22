@@ -210,7 +210,6 @@ class MediaConfig(BaseConfig):
 
 class VanillaSearchConfig(BaseConfig):
     enabled: bool = False
-    highlight: bool = False
     hits_per_page: PosInt = 50
     max_hits: PosInt = 1_000
     multi_board_search: bool = False
@@ -225,7 +224,6 @@ class LnxConfig(BaseConfig):
 
 class IndexSearchConfig(BaseConfig):
     enabled: bool = False
-    highlight: bool = False
     hits_per_page: PosInt = 50
     max_hits: PosInt = 1_000
     provider: IndexSearchType = IndexSearchType.lnx

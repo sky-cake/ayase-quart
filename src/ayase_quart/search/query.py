@@ -40,7 +40,6 @@ class IndexSearchQuery:
     sort: str = 'desc'
     sort_by: Optional[str] = 'timestamp'
     spoiler: Optional[bool] = None
-    highlight: bool = False
     board_2_nums: Optional[dict[int, set[int]]] = None
     board_2_thread_nums: Optional[dict[int, set[int]]] = None
 

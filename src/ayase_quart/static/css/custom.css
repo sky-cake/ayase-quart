@@ -965,8 +965,19 @@ div.form-check {
     background-color: color-mix(in srgb, var(--color-link) 25%, var(--color-surface));
 }
 
-.hl_magenta, .hl_magenta:hover {
-    background-color: var(--color-highlight);
+.search_highlight_on .hl_magenta {
+    color: #171017;
+    background-color: #bf6b9f;
+    background-color: light-dark(#e08bb5, #bf6b9f);
+}
+
+.search_highlight_on .spoiler:not(:hover) .hl_magenta {
+    color: inherit;
+    background-color: transparent;
+}
+
+a .hl_magenta {
+    pointer-events: none;
 }
 
 .hl_dark {
