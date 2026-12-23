@@ -1,4 +1,4 @@
-{% if (board_objects and not index) or logged_in or is_admin %}
+{% if (board_objects and not index) or logged_in or is_admin or can_nuke %}
 <nav class="site-banner-nav" aria-label="Boards and account">
     {% if board_objects and not index %}
         <div class="site-nav-group" role="group" aria-label="Boards">
@@ -8,16 +8,58 @@
         </div>
     {% endif %}
 
-    {% if logged_in or is_admin %}
-        <div class="site-nav-group" role="group" aria-label="Moderation and account">
+    {% if logged_in or is_admin or can_nuke %}
+        <div class="site-nav-group site-account-nav" role="group" aria-label="Moderation and account">
             {% if moderation_enabled %}
-                {% if is_admin %}<a href="{{ url_for('bp_web_admin.users_index') }}">Users</a>{% endif %}
-                <a href="{{ url_for('bp_web_admin.latest') }}">Latest OPs</a>
+                {% if is_admin or can_list_users or can_create_users %}
+                <div>
+                    <strong>Users</strong>
+                    <ul>
+                        {% if is_admin or can_list_users %}
+                            <li><a href="{{ url_for('bp_web_admin.users_index') }}">List</a></li>
+                        {% endif %}
+                        {% if is_admin or can_create_users %}
+                            <li><a href="{{ url_for('bp_web_admin.users_create') }}">New</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+                <div>
+                    <strong>Posts</strong>
+                    <ul>
+                        <li><a href="{{ url_for('bp_web_admin.latest') }}">Latest Posts</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <strong>Moderation</strong>
+                    <ul>
+                        <li><a href="{{ url_for('bp_web_moderation.reports_open') }}">Open</a></li>
+                        <li><a href="{{ url_for('bp_web_moderation.reports_closed') }}">Closed</a></li>
+                    </ul>
+                </div>
             {% endif %}
-            <a href="{{ url_for('bp_web_moderation.reports_open') }}">Moderation</a>
-            <form action="{{ url_for('bp_web_auth.logout') }}" method="post">
-                <button class="btnlink" type="submit">Sign Out</button>
-            </form>
+            {% if can_nuke %}
+                <div>
+                    <strong>Nuke</strong>
+                    <ul>
+                        <li><label title="Show [Nuke] buttons throughout the pages?"><input type="checkbox" id="nuke_toggle"> Enabled</label></li>
+                        <li><label title="Ask for confirmation before nuking?"><input type="checkbox" id="nuke_confirm" disabled> Confirm</label></li>
+                        <li><label title="Delete all posts in a thread when nuking an OP?"><input type="checkbox" id="nuke_remove_thread" disabled> Threads</label></li>
+                        <li><label title="Copy post records to the _deleted table?"><input type="checkbox" id="nuke_backup" disabled> Backups</label></li>
+                        <li><label title="Show the result message returned by the server?"><input type="checkbox" id="nuke_results" checked disabled> Results</label></li>
+                    </ul>
+                </div>
+            {% endif %}
+            <div>
+                <strong>Session</strong>
+                <ul>
+                    <li>
+                        <form action="{{ url_for('bp_web_auth.logout') }}" method="post">
+                            <button class="btnlink" type="submit">Sign Out</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
         </div>
     {% endif %}
 </nav>

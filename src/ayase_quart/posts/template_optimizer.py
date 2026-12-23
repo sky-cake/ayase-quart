@@ -442,10 +442,17 @@ def render_wrapped_post_t(wpt: dict, include_view_link: bool=True): # wrapped_po
     """
 
 
-def get_nuke_btn_t(board: str, num: int, csrf_input: str) -> str:
+def get_nuke_btn_t(post: dict, csrf_input: str) -> str:
     if not csrf_input:
         return ''
-    return f"""<form class="form plain nukethreadform" action="/nuke/{board}/{num}" method="post">{csrf_input}[<button class="abtn nukethreadbtn" type="submit"></button>]</form>"""
+    board = post['board_shortname']
+    num = post['num']
+    is_op = int(bool(post['op']))
+    return f"""
+        <form class="form plain nukethreadform" action="/nuke/{board}/{num}" method="post" data-op="{is_op}">
+            {csrf_input}[<button class="abtn nukethreadbtn" type="submit"></button>]
+        </form>
+    """
 
 
 def render_catalog_card(wpt: dict, show_nuke_btn: bool=False, csrf_input: str=None) -> str: # a thread card is just the op post
@@ -456,7 +463,7 @@ def render_catalog_card(wpt: dict, show_nuke_btn: bool=False, csrf_input: str=No
     nl = '<br>' if wpt['t_cc'] else ''
     thread_path = wpt['t_thread_link_rel']
 
-    nuke_btn = get_nuke_btn_t(board, num, csrf_input) if show_nuke_btn else ''
+    nuke_btn = get_nuke_btn_t(wpt, csrf_input) if show_nuke_btn else ''
 
     sep = '<br>' if title_t else ''
     # a card with no media would otherwise render no link to the thread

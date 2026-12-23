@@ -29,6 +29,23 @@ def post_files_delete(post: dict) -> list[str]:
     ]
 
 
+def delete_all_post_files(post: dict) -> tuple[int, int]:
+    """Attempt every media path and return the numbers of files deleted and failed."""
+    deleted = 0
+    failed = 0
+    for media_type in (MediaType.full_media, MediaType.thumbnail):
+        for hidden in (False, True):
+            try:
+                if path := get_fs_path(post, media_type, hidden=hidden):
+                    os.remove(path)
+                    deleted += 1
+            except FileNotFoundError:
+                pass
+            except OSError:
+                failed += 1
+    return deleted, failed
+
+
 def post_files_show(post: dict) -> tuple[bool]:
     return (
         _post_files_show(post, MediaType.full_media),

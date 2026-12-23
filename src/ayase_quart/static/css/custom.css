@@ -107,11 +107,7 @@ a.site-banner-brand:hover {
     text-decoration: underline;
 }
 
-.site-banner-nav {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 14px;
+.site-banner-nav > .site-nav-group {
     padding: 6px 12px;
     border-top: 1px solid var(--color-border-subtle);
 }
@@ -134,6 +130,17 @@ a.site-banner-brand:hover {
 .site-nav-group button:hover {
     background: var(--color-surface);
     text-decoration: underline;
+}
+
+.site-account-nav {
+    align-items: flex-start;
+    gap: 8px 20px;
+}
+
+.site-account-nav ul {
+    margin: 4px 0 0;
+    padding-inline-start: 0;
+    list-style: none;
 }
 
 #settings_open,
@@ -628,6 +635,10 @@ span.subject {
     width: fit-content;
 }
 
+#login_form {
+    margin-inline: auto;
+}
+
 .inlinegrid {
     display: inline-grid;
 }
@@ -762,6 +773,14 @@ ul {
 
 .nukethreadform {
     display: none;
+}
+
+.nuke-mode .nukethreadform {
+    display: inline;
+}
+
+.nuke-mode :has(> .nukethreadform) {
+    margin-bottom: 4px;
 }
 
 .plain {

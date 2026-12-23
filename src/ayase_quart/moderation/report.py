@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import Optional
-
-from ..asagi_converter import get_post, move_post_to_delete_table
+from ..asagi_converter import copy_post_to_deleted_table, delete_board_table_post, get_post, get_selector
 from ..configs import index_search_conf, mod_conf
 from ..db import db_m, db_q
 from ..enums import (
@@ -10,7 +9,7 @@ from ..enums import (
     ReportAction,
     SubmitterCategory
 )
-from ..leafs import post_files_delete, post_files_hide, post_files_show
+from ..leafs import delete_all_post_files, post_files_delete, post_files_hide, post_files_show
 from ..search.post_metadata import board_2_int, board_int_doc_id_2_pk
 from ..search.providers import get_index_search_provider
 from ..utils.validation import validate_board
@@ -338,9 +337,9 @@ async def delete_report_if_exists(report_parent_id: int) -> dict:
     return report
 
 
-async def delete_post_from_index_if_applicable(board: str, post: dict, remove_entire_thread_if_post_is_op: bool=False) -> bool:
+async def delete_post_from_fts(board: str, post: dict, rows: list[dict] | None=None) -> bool:
     """
-    Assumes board was already validated.
+    - Assumes board was already validated.
     """
     if not index_search_conf.enabled:
         return False
@@ -348,9 +347,7 @@ async def delete_post_from_index_if_applicable(board: str, post: dict, remove_en
     index_searcher = get_index_search_provider()
     board_int = board_2_int(board)
 
-    if remove_entire_thread_if_post_is_op and post['op']:
-        rows = await db_q.query_dict(f"""select doc_id from `{board}` where thread_num = {db_q.Phg()()}""", params=(post['num'],))
-    else:
+    if rows is None:
         rows = await db_q.query_dict(f"""select doc_id from `{board}` where num = {db_q.Phg()()}""", params=(post['num'],))
 
     pk_ids = [board_int_doc_id_2_pk(board_int, row['doc_id']) for row in rows]
@@ -361,58 +358,179 @@ async def delete_post_from_index_if_applicable(board: str, post: dict, remove_en
     return True
 
 
-async def delete_post(current_usr: User, board_shortname: str, num: int, report_parent_id: int=None) -> tuple[str, int]:
-    """
-    - The main post deletion function.
-    - Assumes board was already validated.
-    """
+async def nuke_posts(
+    current_usr: User,
+    board: str,
+    thread_num: int,
+    posts: list[dict],
+    target_str: str,
+    copy_to_deleted: bool,
+) -> tuple[str, int]:
+    if not posts:
+        return f'{target_str.capitalize()} is no longer in the archive.', 200
 
+    msg = ''
+    code = 200
+
+    files_deleted = 0
+    for post in posts:
+        try:
+            deleted, failed = delete_all_post_files(post)
+        except Exception:
+            msg += f' Could not finish deleting media files for post #{post["num"]}.'
+            code = 500
+        else:
+            files_deleted += deleted
+            if failed:
+                msg += f' Could not delete {failed} media file(s) for post #{post["num"]}.'
+                code = 500
+
+    if files_deleted:
+        msg += f' Deleted {files_deleted} media file(s) for {target_str}.'
+    elif code == 200:
+        msg += f' No media files found for {target_str}.'
+
+    try:
+        if await delete_post_from_fts(board, posts[0], rows=posts):
+            msg += f' Removed {target_str} from the search index.'
+        else:
+            msg += ' Search index deletion skipped because indexing is disabled.'
+    except Exception:
+        msg += f' Could not remove {target_str} from the search index.'
+        code = 500
+
+    hashes_recorded = 0
+    hashes_failed = 0
+    posts_copied = 0
+    for post in posts:
+        if post.get('media_hash'):
+            try:
+                if await record_deleted_media(post, user_id=int(current_usr.auth_id)):
+                    hashes_recorded += 1
+            except Exception:
+                hashes_failed += 1
+
+        if copy_to_deleted:
+            try:
+                if await copy_post_to_deleted_table(post):
+                    posts_copied += 1
+            except Exception:
+                msg += f' An error occurred while copying post #{post["num"]} to `{board}_deleted`.'
+
+    if hashes_recorded:
+        msg += f' Recorded {hashes_recorded} deleted media hash(es).'
+    if hashes_failed:
+        msg += f' Could not record {hashes_failed} deleted media hash(es).'
+    if copy_to_deleted:
+        msg += f' Copied {posts_copied} of {len(posts)} post record(s) to `{board}_deleted`.'
+
+    posts_deleted = 0
+    # Delete each post number once even if it has multiple archive rows.
+    for num in dict.fromkeys(post['num'] for post in posts):
+        try:
+            await delete_board_table_post(board, num)
+        except Exception:
+            msg += f' Could not delete post #{num} from the `{board}` table.'
+            code = 500
+        else:
+            posts_deleted += 1
+
+    msg += f' Deleted records for {posts_deleted} post(s) from the `{board}` table.'
+
+    if any(post['op'] for post in posts):
+        try:
+            sql = f"""
+                delete from `{board}_threads`
+                where thread_num = {db_q.Phg()()} and not exists (
+                    select 1 from `{board}` where thread_num = `{board}_threads`.thread_num
+                )
+            """
+            await db_q.query_dict(sql, params=(thread_num,), commit=True)
+            sql = f'select thread_num from `{board}_threads` where thread_num = {db_q.Phg()()}'
+            thread_rows = await db_q.query_dict(sql, params=(thread_num,))
+        except Exception:
+            msg += f' Could not confirm cleanup of thread #{thread_num} in `{board}_threads`.'
+            code = 500
+        else:
+            if thread_rows:
+                msg += f' Thread #{thread_num} remains in `{board}_threads`.'
+            else:
+                msg += f' No record for thread #{thread_num} remains in `{board}_threads`.'
+
+    return msg.strip(), code
+
+
+async def nuke_thread(current_usr: User, board: str, op: dict, copy_to_deleted: bool=False) -> tuple[str, int]:
+    """
+    - Assumes board was already validated
+    - Deletes all board table records and post media files in the thread
+    - Deletes records from fts
+    - Records the deleted media file hashes
+    - Copies post records to the _deleted table if copy_to_deleted is enabled
+    - Deletes the _threads table record when the thread is empty
+    """
+    thread_num = op['thread_num']
+    sql = f"""
+        {get_selector(board)}
+        from `{board}` where thread_num = {db_q.Phg()()}
+        order by op, num
+    """
+    posts = await db_q.query_dict(sql, params=(thread_num,))
+    return await nuke_posts(current_usr, board, thread_num, posts, target_str=f'thread #{thread_num}', copy_to_deleted=copy_to_deleted)
+
+
+async def nuke_post(current_usr: User, board: str, post: dict, copy_to_deleted: bool=False) -> tuple[str, int]:
+    """
+    - Assumes board was already validated
+    - Expects the post to have already been fetched
+    - Deletes the post's archive records, media files, and fts records
+    - Records the deleted media file hashes
+    - Copies post records to the _deleted table if copy_to_deleted is enabled
+    - Deletes the _threads table record if the post was the OP and the thread is empty
+    """
+    return await nuke_posts(
+        current_usr, board, post['thread_num'], [post], target_str=f'post #{post["num"]}', copy_to_deleted=copy_to_deleted
+    )
+
+
+async def nuke_entities(
+    current_usr: User,
+    board_shortname: str,
+    num: int,
+    report_parent_id: int | None=None,
+    remove_thread: bool=False,
+    copy_to_deleted: bool=False,
+) -> tuple[str, int]:
+    """
+    Assumes board was already validated.
+
+    Nukes a post or thread, then clears the report if report_parent_id was supplied.
+    """
     if not current_usr.has_permissions([Permissions.post_delete]):
         return f'Need permissions for {Permissions.post_delete.name}', 401
 
-    flash_msg = ''
-
     post = await get_post(board_shortname, num)
     if not post:
-        # This block shouldn't be executed much, if at all.
-        # We delete the post from the index, THEN delete the post from the database.
-        # If we get here, there are other forces at play which are deleting post from the asagi database.
-        flash_msg += ' Did not find post in asagi database.'
+        flash_msg, code = 'Did not find post in asagi database.', 200
+    elif remove_thread and post['op']:
+        flash_msg, code = await nuke_thread(current_usr, board_shortname, post, copy_to_deleted=copy_to_deleted)
+    else:
+        flash_msg, code = await nuke_post(current_usr, board_shortname, post, copy_to_deleted=copy_to_deleted)
 
-        # could implement this here to double check the post is not in the index
-        # https://docs.lnx.rs/#tag/Managing-documents/operation/Delete_Documents_By_Query_indexes__index__documents_query_delete
-
-        return flash_msg.strip(), 200
-
-    try:
-        # must come before deleting post from <board> table
-        if (await delete_post_from_index_if_applicable(board_shortname, post)):
-            flash_msg += ' Deleted post from index.'
-    except:
-        flash_msg += ' An error arose when deleting post from index. Is LNX up?'
-
-    # Old Note: do not delete the report here. It is still needed to filter outgoing posts from full text search.
-    flash_msg += (await move_post_to_delete_table(post))
-
-    flash_msg += ' ' + ' '.join(post_files_delete(post))
-
-    if post.get('media_hash'):
+    if report_parent_id is not None:
         try:
-            recorded = await record_deleted_media(post, user_id=int(current_usr.auth_id))
-            flash_msg += ' Media hash recorded.' if recorded else ' Media hash already recorded.'
-        except:
-            flash_msg += ' An error arose when recording the media hash.'
+            if code != 200 and await get_post(board_shortname, num):
+                flash_msg += ' Report kept because the post is still in the archive.'
+            elif report := await delete_report_if_exists(report_parent_id):
+                flash_msg += ' Report deleted.'
+                await fc.delete_post(report['board_shortname'], report['num'], report['op'])
+            else:
+                flash_msg += ' Report seems to already be deleted.'
+        except Exception:
+            flash_msg += ' Could not complete report cleanup.'
+            code = 500
 
-    if report_parent_id:
-        # delete report cus the post no longer exists, otherwise a bunch of empty reports will accumulate
-        report = await delete_report_if_exists(report_parent_id)
-        if report:
-            await fc.delete_post(report['board_shortname'], report['num'], report['op'])
-            flash_msg += ' Report deleted.'
-        else:
-            flash_msg += ' Report seems to already be deleted.'
-
-    return flash_msg.strip(), 200
+    return flash_msg, code
 
 
 async def reports_action_routine(current_usr: User, report_parent_id: int, action: str, mod_notes: str=None) -> tuple[str, int]:
@@ -437,7 +555,7 @@ async def reports_action_routine(current_usr: User, report_parent_id: int, actio
                 flash_msg = 'Report deleted.'
 
         case ReportAction.post_delete:
-            return await delete_post(current_usr, report['board_shortname'], report['num'], report_parent_id=report_parent_id)
+            return await nuke_entities(current_usr, report['board_shortname'], report['num'], report_parent_id=report_parent_id, remove_thread=False, copy_to_deleted=True)
 
         case ReportAction.media_delete:
             if not current_usr.has_permissions([Permissions.media_delete]):

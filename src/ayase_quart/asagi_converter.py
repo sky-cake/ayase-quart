@@ -855,15 +855,11 @@ async def get_post_with_doc_id(board: str, post_id: int) -> dict:
     return posts[0]
 
 
-async def move_post_to_delete_table(post: dict) -> str:
-    """Insert post into `<board>_deleted` table first. If we fail at that, do nothing.
-
-    Returns a flash message.
-    """
+async def copy_post_to_deleted_table(post: dict) -> bool:
     board = post['board_shortname']
 
     post_for_insert = {selector_columns_map[k]: v for k, v in post.items() if k in selector_columns_map}
-    post_for_insert = post_for_insert | {'media_id': 0, 'poster_ip': '0', 'subnum': 0}
+    post_for_insert = post_for_insert | {'media_id': 0, 'poster_ip': '0', 'subnum': post.get('subnum', 0)}
     del post_for_insert['doc_id']
 
     phg = db_q.Phg()
@@ -874,20 +870,19 @@ async def move_post_to_delete_table(post: dict) -> str:
 
     values = list(post_for_insert.values())
 
-    msg = ''
-
     try:
         await db_q.query_dict(sql, params=values, commit=True)
-        msg += f' Post transfered to `{board}_deleted`.'
-    except:
-        msg += f' An error arose when inserting the post into the deleted table. Are you sure `{board}_deleted` exists?'
+    except Exception:
+        return False
+    return True
+
+
+async def delete_board_table_post(board: str, num: int) -> None:
+    if not num:
+        return
 
     sql = f"""delete from `{board}` where num = {db_q.Phg()()};"""
-    await db_q.query_dict(sql, params=(post['num'],), commit=True)
-
-    msg += f' Post deleted from `{board}` table.'
-
-    return msg
+    await db_q.query_dict(sql, params=(int(num),), commit=True)
 
 
 async def get_deleted_ops_by_board(board: str) -> list[int]:

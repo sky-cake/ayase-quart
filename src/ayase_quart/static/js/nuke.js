@@ -1,32 +1,45 @@
-let nuke_toggle = sessionStorage.getItem('nuke_toggle') === 'true';
-
-function set_nuke_form_visibility(el) {
-    el.style.display = nuke_toggle ? 'inline' : 'none';
-    el.parentElement.style.marginBottom = nuke_toggle ? '4px' : '0';
-}
+const nuke_toggle = document.getElementById('nuke_toggle');
+const nuke_confirm = document.getElementById('nuke_confirm');
+const nuke_remove_thread = document.getElementById('nuke_remove_thread');
+const nuke_backup = document.getElementById('nuke_backup');
+const nuke_results = document.getElementById('nuke_results');
+const nuke_options = [nuke_confirm, nuke_remove_thread, nuke_backup, nuke_results];
 
 function apply_nuke_mode() {
-    doc_query_all('.nukethreadform').forEach(set_nuke_form_visibility);
-    document.getElementById('nuke_toggle').textContent = nuke_toggle
-        ? 'Leave Nuke Mode'
-        : 'Go To Nuke Mode';
+    document.body.classList.toggle('nuke-mode', nuke_toggle.checked);
+    for (const checkbox of nuke_options) {
+        checkbox.disabled = !nuke_toggle.checked;
+    }
 }
 
-function toggle_nuke_mode() {
-    nuke_toggle = !nuke_toggle;
-    sessionStorage.setItem('nuke_toggle', nuke_toggle);
+function save_nuke_mode() {
+    sessionStorage.setItem('nuke_toggle', nuke_toggle.checked);
     apply_nuke_mode();
 }
 
-async function on_nuke_response(form, response) {
-    let message = 'Nuke request failed.';
-    try {
-        message = (await response.json()).message;
-    } catch {}
+function save_nuke_option(event) {
+    const checkbox = event.currentTarget;
+    sessionStorage.setItem(checkbox.id, checkbox.checked);
+}
 
-    alert(message);
+async function on_nuke_response(form, response, remove_thread) {
+    if (nuke_results.checked) {
+        let message = 'Nuke request failed.';
+        try {
+            message = (await response.json()).message;
+        } catch {}
+        alert(message);
+    }
 
-    if (response.ok) {
+    if (!response.ok) return;
+    if (remove_thread) {
+        const { board, num } = parse_nuke_action(form.getAttribute('action'));
+        if (window.location.pathname === `/${board}/thread/${num}`) {
+            window.location.assign(`/${board}/catalog`);
+        } else {
+            window.location.reload();
+        }
+    } else {
         remove_nuked_post(form);
     }
 }
@@ -60,18 +73,28 @@ function remove_nuked_post(form) {
 
 async function on_nuke_form_submit(e) {
     e.preventDefault();
+    if (!nuke_toggle.checked) return;
 
     const form = e.target;
-
-    let response;
-    try {
-        response = await fetch(form.action, {method: 'POST', body: new FormData(form)});
-    } catch {
-        alert('Nuke request failed.');
-        return;
+    const remove_thread = nuke_remove_thread.checked && form.dataset.op === '1';
+    if (remove_thread || nuke_confirm.checked) {
+        const target = remove_thread ? 'thread' : 'post';
+        if (!window.confirm(`Delete this ${target} and all its media?`)) return;
     }
 
-    await on_nuke_response(form, response);
+    const body = new FormData(form);
+    if (remove_thread) body.set('remove_thread', '1');
+    if (nuke_backup.checked) body.set('copy_to_deleted', '1');
+    const button = e.submitter;
+    if (button) button.disabled = true;
+    try {
+        const response = await fetch(form.action, {method: 'POST', body});
+        await on_nuke_response(form, response, remove_thread);
+    } catch {
+        alert('Nuke request failed.');
+    } finally {
+        if (button) button.disabled = false;
+    }
 }
 
 function bind_nuke_form(form) {
@@ -79,11 +102,14 @@ function bind_nuke_form(form) {
 }
 
 function init_nuke_mode() {
-    const nuke_toggle_el = document.getElementById('nuke_toggle');
-    if (!nuke_toggle_el) {
-        return;
+    if (!nuke_toggle || nuke_options.some(checkbox => !checkbox)) return;
+    nuke_toggle.checked = sessionStorage.getItem('nuke_toggle') === 'true';
+    nuke_toggle.addEventListener('change', save_nuke_mode);
+    for (const checkbox of nuke_options) {
+        const saved = sessionStorage.getItem(checkbox.id);
+        checkbox.checked = saved === null ? checkbox.defaultChecked : saved === 'true';
+        checkbox.addEventListener('change', save_nuke_option);
     }
-    nuke_toggle_el.addEventListener('click', toggle_nuke_mode);
     apply_nuke_mode();
     doc_query_all('.nukethreadform').forEach(bind_nuke_form);
 }

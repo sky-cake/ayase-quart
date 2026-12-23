@@ -60,7 +60,7 @@ class SearchHandler:
                 post['comment'] = html_comment(post['comment'], post['thread_num'], post['board_shortname'])
 
                 if self.nuke_csrf_input:
-                    post['t_nuke'] = get_nuke_btn_t(post['board_shortname'], post['num'], self.nuke_csrf_input)
+                    post['t_nuke'] = get_nuke_btn_t(post, self.nuke_csrf_input)
 
                 posts_t.append(wrap_post_t(post))
 
@@ -71,7 +71,7 @@ class SearchHandler:
             posts_t = ''
             for post in posts:
                 # nuke mode works in gallery mode too, same as regular results
-                nuke_btn = get_nuke_btn_t(post['board_shortname'], post['num'], self.nuke_csrf_input) if self.nuke_csrf_input else None
+                nuke_btn = get_nuke_btn_t(post, self.nuke_csrf_input) if self.nuke_csrf_input else None
                 posts_t += get_media_img_t(post, is_search=True, nuke_btn=nuke_btn)
         return posts_t
 
@@ -248,7 +248,6 @@ async def search_handler(handler: SearchHandler, request_args: dict, endpoint_pa
         total_hits=f'{total_hits:,}' if total_hits else 0,
         logged_in=logged_in,
         is_admin=is_admin,
-        can_nuke=can_post_delete,
         report_form_t=generate_report_form(),
     )
 

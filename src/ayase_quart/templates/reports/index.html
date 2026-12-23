@@ -3,11 +3,6 @@
 
 {% block body %}
 
-{{mod_status_link|safe}}
-
-<br>
-<br>
-
 {% if reports | length > 15 %}
 {% include 'pagination.html' %}
 {% endif %}

@@ -120,9 +120,16 @@ def web_usr_is_admin(func):
     return wrapper
 
 
+def can_web_usr_post_delete() -> bool:
+    if not mod_conf.enabled:
+        return False
+
+    user = auth_web.load_user()
+    return bool(user.auth_id and user.is_active and user.has_permissions([Permissions.post_delete]))
+
+
 def web_usr_can_post_delete(func):
     @wraps(func)
     async def wrapper(*args, **kwargs):
-        can_post_delete = bool(current_web_usr.has_permissions([Permissions.post_delete]))
-        return await func(*args, can_post_delete=can_post_delete, **kwargs)
+        return await func(*args, can_post_delete=can_web_usr_post_delete(), **kwargs)
     return wrapper

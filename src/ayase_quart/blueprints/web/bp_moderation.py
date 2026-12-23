@@ -19,14 +19,13 @@ from ...moderation.auth_web import (
     require_web_usr_is_active,
     require_web_usr_permissions,
     web_usr_is_admin,
-    require_web_usr_is_admin,
 )
 from ...moderation.report import (
     create_report,
     get_report_count,
     get_reports,
     reports_action_routine,
-    delete_post,
+    nuke_entities,
 )
 from ...moderation.user import Permissions
 from ...render import render_controller
@@ -54,8 +53,10 @@ bp = Blueprint('bp_web_moderation', __name__)
 @require_web_usr_is_active
 @require_web_usr_permissions([Permissions.post_delete])
 async def route_nuke_post(board: str, num: int):
-
-    msg, code = await delete_post(current_web_usr, board, num)
+    form = await request.form
+    remove_thread = form.get('remove_thread') == '1'
+    copy_to_deleted = form.get('copy_to_deleted') == '1'
+    msg, code = await nuke_entities(current_web_usr, board, num, remove_thread=remove_thread, copy_to_deleted=copy_to_deleted)
 
     return jsonify({'message': msg}), code
 
@@ -156,12 +157,6 @@ async def formulate_reports_for_html_table(reports: list[dict]) -> list[dict]:
     return ds
 
 
-def get_report_mod_status_link(mod_status: ModStatus) -> str:
-    if mod_status == ModStatus.closed:
-        return f'<a href="{url_for('bp_web_moderation.reports_open')}">Go to open reports</a>'
-    return f'<a href="{url_for('bp_web_moderation.reports_closed')}">Go to closed reports</a>'
-
-
 # should use **kwargs in the future
 async def make_report_pagination(mod_status: ModStatus, boards: list[str], report_len: int, page_num: int, page_size: int=20):
     report_count = await get_report_count(mod_status=mod_status, board_shortnames=boards)
@@ -194,7 +189,6 @@ async def reports_closed(is_admin: bool, page_num: int=0):
         template_reports_index,
         pagination_info=pagination_info,
         pagination_links=pagination_links,
-        mod_status_link=get_report_mod_status_link(ModStatus.closed),
         reports=await formulate_reports_for_html_table(reports),
         title='Closed Reports',
         tab_title='Closed Reports',
@@ -221,7 +215,6 @@ async def reports_open(is_admin: bool, page_num: int=0):
         template_reports_index,
         pagination_info=pagination_info,
         pagination_links=pagination_links,
-        mod_status_link=get_report_mod_status_link(ModStatus.open),
         reports=await formulate_reports_for_html_table(reports),
         title='Reports',
         tab_title='Reports',

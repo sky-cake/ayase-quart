@@ -1,3 +1,4 @@
+{% set can_nuke = can_web_usr_post_delete() -%}
 <!DOCTYPE html><html>
 <head>
     <meta charset="utf-8">
@@ -19,6 +20,9 @@
     <script type="text/javascript" defer src="/static/js/viewer.js" {{ get_integrity("viewer.js")|safe }}></script>
     <script type="text/javascript" defer src="/static/js/index.js" {{ get_integrity("index.js")|safe }}></script>
 {%- endblock scripts %}
+    {% if can_nuke %}
+    <script type="text/javascript" defer src="/static/js/nuke.js" {{ get_integrity("nuke.js")|safe }}></script>
+    {% endif %}
 </head>
 <body data-report-enabled="{{ 'true' if moderation_enabled else 'false' }}" data-search-endpoint="{{ post_menu_search_endpoint }}" data-upstream-host="{{ canonical_host }}" data-upstream-thread-path="{{ post_menu_thread_path }}" data-upstream-post-path="{{ post_menu_post_path }}">
     <span id="top_hidden"></span>

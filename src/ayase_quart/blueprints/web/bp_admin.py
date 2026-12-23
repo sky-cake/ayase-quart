@@ -5,6 +5,7 @@ from ...asagi_converter import get_latest_ops_as_catalog
 from ...boards import board_shortnames
 from ...forms import UserCreateForm, UserEditForm, CSRFForm
 from ...moderation.auth_web import (
+    current_web_usr,
     load_web_usr_data,
     login_web_usr_required,
     require_web_usr_is_active,
@@ -57,8 +58,8 @@ async def latest(is_admin: bool, can_post_delete: bool):
         threads=threads,
         title='Latest Threads',
         tab_title='Latest Threads',
+        logged_in=True,
         is_admin=is_admin,
-        can_nuke=can_post_delete,
     )
 
 
@@ -68,6 +69,14 @@ def list_to_html_ul(items: list[str], klass=None) -> str:
     klass = f'class={klass}' if klass else ''
     lis = ''.join(f'<li>{escape(item)}</li>' for item in items)
     return f"<ul {klass}>{lis}</ul>"
+
+
+def user_nav_context() -> dict[str, bool]:
+    return {
+        'logged_in': True,
+        'can_list_users': current_web_usr.has_permissions([Permissions.user_read]),
+        'can_create_users': current_web_usr.has_permissions([Permissions.user_create]),
+    }
 
 
 @bp.get('/users')
@@ -99,6 +108,7 @@ async def users_index(is_admin: bool):
         is_admin=is_admin,
         title='Users',
         tab_title='Users',
+        **user_nav_context(),
     )
 
 
@@ -116,6 +126,7 @@ async def users_view(is_admin: bool, user_id: str):
         is_admin=is_admin,
         title='Users',
         tab_title='Users',
+        **user_nav_context(),
     )
 
 
@@ -146,6 +157,7 @@ async def users_create(is_admin: bool):
         title='Create User',
         tab_title='Create User',
         is_admin=is_admin,
+        **user_nav_context(),
     )
 
 
@@ -194,6 +206,7 @@ async def users_edit(is_admin: bool, user_id: str):
         title='Edit User',
         tab_title='Edit User',
         is_admin=is_admin,
+        **user_nav_context(),
     )
 
 
@@ -225,4 +238,5 @@ async def users_delete(is_admin: bool, user_id: str):
         tab_title='Delete User',
         is_admin=is_admin,
         form=form,
+        **user_nav_context(),
     )

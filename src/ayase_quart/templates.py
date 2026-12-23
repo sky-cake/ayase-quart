@@ -14,6 +14,7 @@ from .configs import (
     vanilla_search_conf,
 )
 from .configs.conf_loader import load_asset_hashes
+from .moderation.auth_web import can_web_usr_post_delete
 from .search import BEST_SEARCH_ENDPOINT
 from .utils.timestamps import ts_2_formatted
 
@@ -29,6 +30,7 @@ render_constants = dict(
     vanilla_search_enabled=vanilla_search_conf.enabled,
     index_search_enabled=index_search_conf.enabled,
     moderation_enabled=mod_conf.enabled,
+    can_web_usr_post_delete=can_web_usr_post_delete,
     stats_enabled=stats_conf.enabled,
     endpoint=lambda: request.endpoint,
     url_for=url_for,

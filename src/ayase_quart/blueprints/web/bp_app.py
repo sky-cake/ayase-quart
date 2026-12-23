@@ -124,7 +124,6 @@ async def v_catalog(board: str, is_admin: bool, logged_in: bool, can_post_delete
         tab_title=f"/{board}/ Catalog",
         logged_in=logged_in,
         is_admin=is_admin,
-        can_nuke=can_post_delete,
     )
     p.check('render')
     p.emit()
@@ -166,7 +165,6 @@ async def v_catalog_page(board: str, page_num: int, is_admin: bool, logged_in: b
         tab_title=f"/{board}/ Catalog",
         logged_in=logged_in,
         is_admin=is_admin,
-        can_nuke=can_post_delete,
     )
     p.check('render')
     p.emit()
@@ -197,7 +195,7 @@ async def v_thread(board: str, thread_num: int, is_admin: bool, logged_in: bool,
     if can_post_delete:
         csrf_input = get_csrf_input()
         for post in posts:
-            post['t_nuke'] = get_nuke_btn_t(post['board_shortname'], post['num'], csrf_input)
+            post['t_nuke'] = get_nuke_btn_t(post, csrf_input)
     p.check('nuke_btns')
 
     # TODO: only count manually if we can't get the counts from the side tables
@@ -227,7 +225,6 @@ async def v_thread(board: str, thread_num: int, is_admin: bool, logged_in: bool,
         tab_title=title,
         logged_in=logged_in,
         is_admin=is_admin,
-        can_nuke=can_post_delete,
         report_form_t=generate_report_form(),
     )
     p.check('rendered')

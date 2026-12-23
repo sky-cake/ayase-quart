@@ -2,11 +2,6 @@
 {% from 'macros/macros.html' import table %}
 
 {% block body %}
-
-    <a href="{{ url_for('bp_web_admin.users_create') }}" class="abtn">New User</a>
-    <br>
-    <br>
-
     {% if users %}
         {{table(users, safe_cols=['Actions', 'Permissions'])}}
     {% else %}
