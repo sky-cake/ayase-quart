@@ -7,6 +7,7 @@ from itertools import batched
 from textwrap import dedent
 
 from async_lru import alru_cache
+from coredis.exceptions import RedisError
 
 from .configs import stats_conf
 from .db import db_q
@@ -918,51 +919,68 @@ async def is_post_op(board: str, num: int) -> bool:
     return rows[0][1]
 
 
-@alru_cache(ttl=60*60*24)
+STATS_CACHE_SECONDS = 60 * 60 * 24
+stats_redis_lock = asyncio.Lock()
+
+
+@alru_cache(ttl=STATS_CACHE_SECONDS)
 async def _get_post_counts_per_month_by_board(board: str):
     validate_board(board)
+    match db_q.db_type:
+        case DbType.mysql:
+            month_sql = "date_format(date_add('1970-01-01 00:00:00', interval `timestamp` second), '%Y-%m')"
+            table = f'`{board}`'
+        case DbType.postgres:
+            month_sql = """to_char(to_timestamp("timestamp") at time zone 'UTC', 'YYYY-MM')"""
+            table = f'"{board}"'
+        case _:
+            month_sql = "strftime('%Y-%m', `timestamp`, 'unixepoch')"
+            table = f'`{board}`'
+
     rows = await db_q.query_dict(
         f"""
         select
-            '{board}' as board,
-            strftime('%Y-%m', datetime(timestamp, 'unixepoch')) AS year_month,
+            {month_sql} as year_month,
             min(num) as min_post_num,
             max(num) as max_post_num,
-            count(*) as post_count,
-            round(count(*) * 100.0 / (max(num) - min(num)), 1) as fraction
-        from `{board}`
-        group by 1, 2
-        order by 1, 2
+            count(*) as post_count
+        from {table}
+        group by 1
+        order by 1
         ;"""
     )
+    counts = []
     for row in rows:
-        row['fraction'] = min(row['fraction'], 1.0) if row['fraction'] else None
-    return rows
+        if row['year_month'] is None:
+            continue
+        span = row['max_post_num'] - row['min_post_num'] + 1
+        fraction = min(row['post_count'] / span, 1.0) if span > 1 else None
+        counts.append(dict(row, board=board, fraction=fraction))
+    return counts
 
 
 async def get_post_counts_per_month_by_board(board: str) -> str:
-    """Returns json formatted string.
-    """
+    redis = None
     if stats_conf.redis:
         redis = get_redis(stats_conf.redis_db)
+        key = f'post_counts_{board}'
         try:
-            async with redis:
-                key = f'post_counts_{board}'
-                post_counts = await redis.get(key)
-                if post_counts:
-                    return post_counts # do not loads(), cache dumps()
+            async with stats_redis_lock, redis:
+                # Old coverage values were cached without an expiration.
+                if await redis.ttl(key) >= 0:
+                    if cached := await redis.get(key):
+                        return cached
+        except (RedisError, RuntimeError):
+            redis = None
 
-                post_counts = await _get_post_counts_per_month_by_board(board)
-                post_counts = json.dumps(post_counts)
-                if post_counts:
-                    await redis.set(key, post_counts)
-        except RuntimeError:
-            # too many redis connections, "this Redis has already been entered"
-            return
-        return post_counts
-
-    post_counts = await _get_post_counts_per_month_by_board(board)
-    return json.dumps(post_counts)
+    post_counts = json.dumps(await _get_post_counts_per_month_by_board(board))
+    if redis is not None:
+        try:
+            async with stats_redis_lock, redis:
+                await redis.set(key, post_counts, ex=STATS_CACHE_SECONDS)
+        except (RedisError, RuntimeError):
+            pass
+    return post_counts
 
 
 async def get_latest_ops_as_catalog(boards: list[str]):

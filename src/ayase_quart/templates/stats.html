@@ -1,5 +1,8 @@
-{% from 'macros/macros.html' import table %}
 {% extends 'base.html' %}
+
+{% block css %}
+<link href="/static/css/stats.css" rel="stylesheet">
+{% endblock %}
 
 {% block scripts -%}
 {{ super() }}
@@ -7,24 +10,28 @@
 <script type="text/javascript" defer src="/static/js/stats.js" {{ get_integrity("stats.js")|safe }}></script>
 {% endblock %}
 {% block body %}
-<div class="mw1000 mauto">
-    <div>
-    </div>
-    <h2>Archive Posts per Month</h2>
-    <p>Note: fraction-of-posts-archived values are rough estimates. They are simply calculated by doing: <span class="codetext">number_of_posts_archived / [max_post_num - min_post_num]</span>.</p>
-    <div class="mb-1">
-        <button id="select-random" class="form_btn pbtn">Random</button>
-        <button id="clear-all" class="form_btn pbtn">Clear</button>
-    </div>
-
-    <div id="board-buttons" class="stat_buttons">
-        {% for board_object in board_objects %}
-            <button class="board-toggle form_btn pbtn" data-board="{{ board_object.shortname }}">/{{ board_object.shortname }}/</button>
-        {% endfor %}
-    </div>
-
-    <div id="loading" class="hidden center mt-1 stats-loading">Loading...</div>
-
-    <canvas id="activityChart" class="m-2 rounded"></canvas>
-</div>
+<main class="stats-page mw1000 mauto">
+    <section class="stats-panel" aria-label="Board selection">
+        {% if board_objects %}
+        <div class="stats-toolbar" hidden>
+            <button type="button" id="clear-all" class="btn" disabled>Clear</button>
+        </div>
+        <div id="board-buttons" class="stats-board-buttons">
+            {% for board_object in board_objects %}
+                <button type="button" class="board-toggle btn" data-board="{{ board_object.shortname }}"
+                        data-stats-url="{{ url_for('bp_web_stats.stats_board', board=board_object.shortname) }}"
+                        aria-pressed="false" title="{{ board_object.name }}">{{ board_object.shortname }}</button>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>No boards are configured.</p>
+        {% endif %}
+    </section>
+    <section id="stats-chart" class="stats-panel" aria-label="Archived posts and estimated coverage" hidden>
+        <p role="status"></p>
+        <div class="stats-chart-frame" hidden>
+            <canvas role="img" aria-label="Monthly archived posts and estimated coverage by board"></canvas>
+        </div>
+    </section>
+</main>
 {% endblock %}

@@ -1,0 +1,87 @@
+.stats-page {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.stats-panel p {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.stats-panel p:not(:empty) {
+    margin-top: 0.5rem;
+}
+
+.stats-panel {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+}
+
+.stats-toolbar:not([hidden]),
+.stats-board-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.stats-toolbar {
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+}
+
+.stats-panel .btn {
+    min-height: 2rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background-color: var(--color-input);
+    color: var(--color-text);
+}
+
+.stats-panel .btn:disabled {
+    opacity: 0.55;
+    text-decoration: none;
+}
+
+.stats-panel .board-toggle {
+    width: 4em;
+    padding-inline: 0.25em;
+}
+
+.stats-panel .board-toggle[aria-pressed="true"] {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.stats-panel .btn:hover:not(:disabled),
+.stats-panel :focus-visible {
+    outline: 1px solid var(--color-focus);
+    outline-offset: 1px;
+}
+
+.stats-chart-frame,
+.stats-chart-loading p {
+    height: clamp(250px, 52vh, 460px);
+}
+
+.stats-chart-frame {
+    position: relative;
+    margin-top: 1rem;
+}
+
+.stats-chart-loading p {
+    display: grid;
+    place-items: center;
+}
+
+@media (max-width: 600px) {
+    .stats-page,
+    .stats-panel {
+        padding: 0.75rem;
+    }
+}
