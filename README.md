@@ -309,17 +309,19 @@ Create the following launch target.
             "name": "AQ Hypercorn",
             "type": "debugpy",
             "request": "launch",
-            "python": "path/to/ayase-quart/venv/bin/python",
+            "python": "${workspaceFolder}/venv/bin/python",
             "module": "hypercorn",
-            "cwd": "path/to/ayase-quart",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
             "env": {
+                "PYTHONUNBUFFERED": "1"
             },
             "args": [
                 "-w",
-                "1",
+                "0",
                 "-b",
                 "127.0.0.1:9001",
-                "src/ayase_quart.main:app"
+                "ayase_quart.main:app"
             ],
             "autoStartBrowser": true,
             "justMyCode": true,
@@ -328,8 +330,14 @@ Create the following launch target.
             "name": "AQ Gunicorn",
             "type": "debugpy",
             "request": "launch",
-            "python": "path/to/ayase-quart/venv/bin/python",
+            "python": "${workspaceFolder}/venv/bin/python",
             "module": "gunicorn",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "subProcess": false,
+            "env": {
+                "PYTHONUNBUFFERED": "1"
+            },
             "args": [
                 "ayase_quart.main:app",
                 "--bind", "127.0.0.1:9001",
