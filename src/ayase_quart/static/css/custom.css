@@ -1217,6 +1217,7 @@ img, video {
     overflow-y: auto;
     padding: 10px;
     margin: 0;
+    border-color: var(--color-link);
     box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
 }
 
