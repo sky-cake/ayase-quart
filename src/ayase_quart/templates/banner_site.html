@@ -4,15 +4,8 @@
         <nav class="site-nav-group" aria-label="Site navigation">
             <a href="{{ url_for('bp_web_about.about') }}">About</a>
             {% if stats_enabled %}<a href="{{ url_for('bp_web_stats.v_stats') }}">Stats</a>{% endif %}
-            {% if vanilla_search_enabled or index_search_enabled %}
-                <div class="site-nav-group" role="group" aria-label="Search">
-                    {% if vanilla_search_enabled %}
-                        <a href="{{ url_for('bp_web_vanilla_search.v_vanilla_search_get') }}">SQL</a>
-                    {% endif %}
-                    {% if index_search_enabled %}
-                        <a href="{{ url_for('bp_web_index_search.v_index_search_get') }}">FTS</a>
-                    {% endif %}
-                </div>
+            {% if post_menu_search_endpoint %}
+                <a href="{{ post_menu_search_endpoint }}">Search</a>
             {% endif %}
         </nav>
         {% include 'settings.html' %}
