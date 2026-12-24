@@ -6,7 +6,7 @@
 Ayase Quart (AQ) is an interface for 4chan and Vichan archives using the Asagi database schema. It currently offers,
 
 - A web ui with various built-in themes.
-  - See [here](preview/README.md) for screenshots.
+  - See outdated screenshots [here](preview/README.md). Visit a demo instance at [ayasequart.org](https://ayasequart.org).
 - Advanced search.
   - Search through replies with a specific OP.
   - Full-text-search (FTS) using lnx-rs.
