@@ -405,7 +405,7 @@ async def nuke_posts(
     for post in posts:
         if post.get('media_hash'):
             try:
-                if await record_deleted_media(post, user_id=int(current_usr.auth_id)):
+                if await record_deleted_media(post, user_id=current_usr.audit_user_id):
                     hashes_recorded += 1
             except Exception:
                 hashes_failed += 1
@@ -568,7 +568,7 @@ async def reports_action_routine(current_usr: User, report_parent_id: int, actio
 
             if post.get('media_hash'):
                 try:
-                    recorded = await record_deleted_media(post, user_id=int(current_usr.auth_id))
+                    recorded = await record_deleted_media(post, user_id=current_usr.audit_user_id)
                     flash_msg += ' Media hash recorded.' if recorded else ' Media hash already recorded.'
                 except:
                     flash_msg += ' An error arose when recording the media hash.'

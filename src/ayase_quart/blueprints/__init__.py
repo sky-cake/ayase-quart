@@ -46,11 +46,9 @@ if mod_conf.enabled:
 
 if mod_conf.enabled and mod_conf.api:
     from .api.bp_admin import bp as bp_api_admin
-    from .api.bp_auth import bp as bp_api_auth
     from .api.bp_moderation import bp as bp_api_moderation
 
     blueprints += [
-        bp_api_auth,
         bp_api_admin,
         bp_api_moderation,
     ]

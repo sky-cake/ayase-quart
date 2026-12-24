@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
 	display_relative_time: true,
 	display_time: true,
 	show_datetime: true,
+	show_account_nav: true,
 	kurobaex_mode: true,
 	thumb_size: 150,
 	show_media_hover: true,
@@ -59,8 +60,26 @@ function apply_appearance_settings(settings) {
 	root.style.setProperty('--thumb-size', `${settings.thumb_size}px`);
 }
 
+function apply_navigation_settings(settings) {
+	for (const nav of document.querySelectorAll('.site-banner-nav')) {
+		for (const group of nav.children) {
+			if (group.classList.contains('site-account-nav')) {
+				group.hidden = !settings.show_account_nav;
+			}
+		}
+		let has_visible_group = false;
+		for (const group of nav.children) {
+			if (group.classList.contains('site-nav-group') && !group.hidden) {
+				has_visible_group = true;
+			}
+		}
+		nav.hidden = !has_visible_group;
+	}
+}
+
 function apply_settings(settings = get_settings()) {
 	apply_appearance_settings(settings);
+	apply_navigation_settings(settings);
 	document.documentElement.classList.toggle('target_flash_on', !!settings.target_flash);
 	document.documentElement.classList.toggle('search_highlight_on', !!settings.highlight_search_text);
 }

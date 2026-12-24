@@ -7,11 +7,11 @@
         <div class="settings_group">
             <div class="settings_field vertical">
                 <label for="{{ form.username.id }}">{{ form.username.label }}</label>
-                {{ form.username(placeholder='Username') }}
+                {{ form.username(placeholder='Username', autocomplete='off') }}
             </div>
             <div class="settings_field vertical">
                 <label class="visually-hidden" for="{{ form.password.id }}">{{ form.password.label }}</label>
-                {{ form.password(placeholder='Password') }}
+                {{ form.password(placeholder='Password', autocomplete='new-password') }}
             </div>
         </div>
 

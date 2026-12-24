@@ -87,10 +87,6 @@ def create_app():
         from .moderation.auth_web import auth_web
         auth_web.init_app(app)
 
-        if mod_conf.api:
-            from .moderation.auth_api import auth_api
-            auth_api.init_app(app)
-
         QuartSchema(app)
 
     if not app_conf.testing:

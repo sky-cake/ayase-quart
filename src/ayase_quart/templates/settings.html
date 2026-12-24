@@ -91,6 +91,12 @@
             </div>
         </div>
         <div class="settings_group">
+            {% if logged_in %}
+            <div class="settings_field">
+                <input type="checkbox" id="settings_show_account_nav" name="show_account_nav">
+                <label for="settings_show_account_nav">Show admin nav panel</label>
+            </div>
+            {% endif %}
             <div class="settings_field">
                 <input type="checkbox" id="settings_kurobaex_mode" name="kurobaex_mode">
                 <label for="settings_kurobaex_mode">KurobaEx mode (thread reply viewer)</label>

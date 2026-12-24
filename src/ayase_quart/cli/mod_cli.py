@@ -1,14 +1,10 @@
 import os
 from argparse import Namespace
 
-from quart import Quart
-
-from ..configs import app_conf, media_conf, mod_conf
+from ..configs import media_conf
 from ..db import db_m
 from ..enums import MediaFP
 from ..media.filesystem import get_fs_path, MediaType
-from ..moderation.auth_api import auth_api
-from ..moderation.user import get_user_by_username
 from .lite_utils import get_confirm
 
 MAX_SAMPLES_PER_BOARD = 5
@@ -108,34 +104,10 @@ async def clean_deleted_media_cli(args: Namespace) -> None:
     print(f'Files {action}: {deleted} | Not found: {not_found} | Skipped: {skipped} | Errors: {errors}')
 
 
-async def token_cli(args: Namespace) -> None:
-    user = await get_user_by_username(args.username)
-    if not user:
-        print(f'No such user: {args.username}')
-        return
-
-    if not user['is_active']:
-        print(f'User {args.username} is not active. Activate the user first.')
-        return
-
-    app = Quart('token_minter')
-    app.secret_key = app_conf.secret
-    auth_api.init_app(app)
-
-    async with app.app_context():
-        token = auth_api.dump_token(str(user['user_id']))
-
-    print(f'Bearer token for {args.username} (valid for {mod_conf.auth.bearer_duration}s):')
-    print(token)
-
-
 async def mod_cli(args: Namespace) -> None:
     match args.cmd_1:
         case 'clean_deleted_media':
             await clean_deleted_media_cli(args)
-            await db_m.close_db_pool()
-        case 'token':
-            await token_cli(args)
             await db_m.close_db_pool()
         case _:
             print('Unimplemented.')

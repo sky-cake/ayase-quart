@@ -107,6 +107,11 @@ a.site-banner-brand:hover {
     text-decoration: underline;
 }
 
+.site-banner-nav[hidden],
+.site-account-nav[hidden] {
+    display: none;
+}
+
 .site-banner-nav > .site-nav-group {
     padding: 6px 12px;
     border-top: 1px solid var(--color-border-subtle);
@@ -618,6 +623,13 @@ td {
     vertical-align: top;
 }
 
+td ul.disc {
+    width: fit-content;
+    margin: 0 auto;
+    padding: 0;
+    text-align: left;
+}
+
 span.subject {
     color: var(--color-subject);
     font-weight: 700;
@@ -644,11 +656,18 @@ span.subject {
 .form-actions {
     display: flex;
     justify-content: flex-end;
+    gap: 8px;
 }
 
 .form-actions .btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 32px;
     padding: 5px 18px;
+    line-height: 1.2;
+    text-decoration: none;
 }
 
 .form-field-header {
@@ -689,8 +708,11 @@ span.subject {
     border-radius: var(--radius-control);
 }
 
-.form .btn {
-    border-radius: var(--radius-control);
+.api-key-token {
+    display: block;
+    padding: 8px;
+    user-select: all;
+    word-break: break-all;
 }
 
 .btn.icon-btn {
@@ -858,9 +880,16 @@ ul {
     padding-right: 10px;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
     color: var(--color-text);
     cursor: pointer;
     filter: none;
+}
+
+a.btn,
+a.btn:visited,
+a.btn:hover {
+    color: var(--color-text) !important;
 }
 
 .report-bulk-toolbar {

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% from 'macros/macros.html' import table %}
+
+{% block body %}
+    {% if api_keys %}
+        {{ table(api_keys, safe_cols=['Actions', 'Permissions']) }}
+    {% else %}
+        No API keys found.
+    {% endif %}
+{% endblock %}

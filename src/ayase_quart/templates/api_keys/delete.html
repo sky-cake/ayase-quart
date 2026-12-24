@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <p>Are you sure you want to delete API key <strong>{{ api_key.name }}</strong>?</p>
+    <p>Any applications using this key will lose API access.</p>
+    <form action="{{ url_for('bp_web_admin.api_keys_delete', api_key_id=api_key.api_key_id) }}" class="m-2" method="post">
+        {{ form.csrf_token() }}
+        <button type="submit" class="btn">Yes, Delete</button>
+    </form>
+    <a href="{{ url_for('bp_web_admin.api_keys_index') }}">Cancel</a>
+{% endblock %}

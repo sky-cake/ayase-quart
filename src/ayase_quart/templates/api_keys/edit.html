@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <form action="{{ url_for('bp_web_admin.api_keys_edit', api_key_id=api_key.api_key_id) }}" class="form form-wide" method="post">
+        {{ form.csrf_token() }}
+
+        <div class="form-meta">
+            <div class="form-meta-item"><span>Name</span><strong>{{ api_key.name }}</strong></div>
+            <div class="form-meta-item"><span>Created By</span><strong>{{ api_key.created_by_username or 'Unknown' }}</strong></div>
+            <div class="form-meta-item"><span>Created</span><strong>{{ format_datetime_minute(api_key.created_at) }}</strong></div>
+            <div class="form-meta-item"><span>Last Used</span><strong>{{ format_datetime_minute(api_key.last_used_at) }}</strong></div>
+        </div>
+
+        <div class="settings_group">
+            <div class="settings_field">
+                {{ form.is_admin() }}
+                <label for="{{ form.is_admin.id }}">{{ form.is_admin.label }}</label>
+            </div>
+            <p id="admin_permissions_note" class="form-note" hidden>Admins have all permissions.</p>
+
+            <div id="permissions_group" class="settings_field">
+                <div class="form-field-header">
+                    <label for="{{ form.permissions.id }}">{{ form.permissions.label }}</label>
+                    <button class="btn icon-btn" type="button" id="select_all" title="Select all" aria-label="Select all">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m16 9-5.5 5.5L8 12"/></svg>
+                    </button>
+                </div>
+                {{ form.permissions() }}
+            </div>
+
+            <div class="settings_field">
+                {{ form.is_active() }}
+                <label for="{{ form.is_active.id }}">{{ form.is_active.label }}</label>
+            </div>
+        </div>
+
+        <div class="form-actions mt-1">
+            <a class="btn" href="{{ url_for('bp_web_admin.api_keys_delete', api_key_id=api_key.api_key_id) }}">Delete</a>
+            <button class="btn" type="submit">Save</button>
+        </div>
+    </form>
+
+    <script type="text/javascript" defer src="/static/js/admin_users.js" {{ get_integrity("admin_users.js")|safe }}></script>
+{% endblock %}

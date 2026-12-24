@@ -259,6 +259,7 @@ class User(AuthUser):
         self.is_admin: bool = False
         self.is_active: bool = False
         self.permissions: set = set()
+        self.audit_user_id: int = 0
 
     async def load_user(self, expire_seconds: int = 10):
         """We query user data from the database."""
@@ -274,6 +275,7 @@ class User(AuthUser):
         self.is_admin = u['is_admin']
         self.is_active = u['is_active']
         self.permissions = set(u['permissions']) # must Set() this here
+        self.audit_user_id = int(self.auth_id)
 
 
     def has_permissions(self, perms: Iterable[Permissions]) -> bool:

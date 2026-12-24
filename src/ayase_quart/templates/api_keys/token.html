@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <div class="form form-wide" id="api_key_token_page" data-api-keys-url="{{ url_for('bp_web_admin.api_keys_index') }}">
+        <p><strong>API key “{{ api_key.name }}” created.</strong></p>
+        <p>Copy this key now. It will not be shown again.</p>
+        <p><code class="api-key-token">{{ token }}</code></p>
+        <div class="form-actions mt-1">
+            <a class="btn" href="{{ url_for('bp_web_admin.api_keys_index') }}">Back to API Keys</a>
+        </div>
+    </div>
+    <script type="text/javascript" defer src="/static/js/api_keys.js" {{ get_integrity("api_keys.js")|safe }}></script>
+{% endblock %}

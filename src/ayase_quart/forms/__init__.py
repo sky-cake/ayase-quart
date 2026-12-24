@@ -384,8 +384,8 @@ class UserBaseForm(QuartForm):
 
 
 class UserCreateForm(UserBaseForm):
-    username = StringField('Username', default='admin', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Username'})
-    password = PasswordField('Password', default='admin', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Password'})
+    username = StringField('Username', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Username'})
+    password = PasswordField('Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Password'})
 
     async def async_validators_username(self, field):
         if self.username.data:
@@ -399,6 +399,31 @@ class UserCreateForm(UserBaseForm):
 class ProfileForm(QuartForm):
     password_cur = PasswordField('Current Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Current Password'})
     password_new = PasswordField('New Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'New Password'})
+
+
+class APIKeyBaseForm(QuartForm):
+    is_admin = BooleanField('Is Admin', validators=[Optional()])
+    permissions = MultiCheckboxField('Permissions', choices=enum_choices(Permissions), validators=[Optional()])
+    is_active = BooleanField('Active', validators=[Optional()])
+
+    async def async_validators_permissions(self, field):
+        if self.permissions.data:
+            self.permissions.data = [Permissions(p) for p in self.permissions.data]
+
+
+class APIKeyCreateForm(APIKeyBaseForm):
+    name = StringField('Name', validators=[DataRequired(), Length(min=1, max=128)], render_kw={'placeholder': 'API key name'})
+
+    async def async_validators_name(self, field):
+        if self.name.data:
+            self.name.data = self.name.data.strip()
+        if not self.name.data:
+            await flash('Please provide a name for the API key.', 'warning')
+            raise ValidationError()
+
+
+class APIKeyEditForm(APIKeyBaseForm):
+    pass
 
 
 class UserEditForm(UserBaseForm):

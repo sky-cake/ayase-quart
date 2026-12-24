@@ -6,20 +6,21 @@ from .user import Permissions, create_user_if_not_exists
 
 
 async def migrate_moderation():
+    obsolete_permissions = """
+        'archive_stats_view',
+        'archive_latest_view',
+        'archive_configs_view',
+        'messages_view',
+        'user_create',
+        'user_read',
+        'user_update',
+        'user_delete',
+        'report_update'
+    """
     await db_m.query_dict(
-        """
+        f"""
         delete from user_permissions
-        where permission_name in (
-            'archive_stats_view',
-            'archive_latest_view',
-            'archive_configs_view',
-            'messages_view',
-            'user_create',
-            'user_read',
-            'user_update',
-            'user_delete',
-            'report_update'
-        )
+        where permission_name in ({obsolete_permissions})
         ;""",
         commit=True,
     )
@@ -35,7 +36,7 @@ async def migrate_moderation():
 
 
 async def init_moderation():
-    moderation_scripts = ['users.sql', 'user_permissions.sql', 'report_parent.sql', 'report_child.sql', 'message.sql', 'deleted_media.sql']
+    moderation_scripts = ['users.sql', 'user_permissions.sql', 'api_keys.sql', 'api_key_permissions.sql', 'report_parent.sql', 'report_child.sql', 'message.sql', 'deleted_media.sql']
     for script in moderation_scripts:
         await db_m.run_script(read_file(make_src_path('moderation', 'sql', script)))
 

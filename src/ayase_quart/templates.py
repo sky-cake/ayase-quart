@@ -95,6 +95,12 @@ template_users_delete = env.get_template('users/delete.html')
 template_users_create = env.get_template('users/create.html')
 template_users_profile = env.get_template('users/profile.html')
 
+template_api_keys_index = env.get_template('api_keys/index.html')
+template_api_keys_create = env.get_template('api_keys/create.html')
+template_api_keys_edit = env.get_template('api_keys/edit.html')
+template_api_keys_delete = env.get_template('api_keys/delete.html')
+template_api_keys_token = env.get_template('api_keys/token.html')
+
 template_reports_index = env.get_template('reports/index.html')
 template_reports_view = env.get_template('reports/view.html')
 template_reports_edit = env.get_template('reports/edit.html')
