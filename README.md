@@ -3,30 +3,36 @@
 
 ## About
 
-Ayase Quart (AQ) is an interface for 4chan/Lainchan archives using the Asagi database schema. It currently offers,
+Ayase Quart (AQ) is an interface for 4chan and Vichan archives using the Asagi database schema. It currently offers,
 
-- A web ui that looks and feels like 4chan.
-  - See [here](preview/README.md) for images.
-- Advanced search options.
-  - Search replies where the opening post's comment includes a specific pattern.
-  - Full-text-search (FTS) using lnx.
-  - Gallery mode for search results.
+- A web ui with various built-in themes.
+  - See [here](preview/README.md) for screenshots.
+- Advanced search.
+  - Search through replies with a specific OP.
+  - Full-text-search (FTS) using lnx-rs.
+  - Gallery mode.
 - A moderation system.
-  - View reports.
+  - Nuke/Delete/Hide posts.
   - Auto-hide reported content.
-  - Filter all content based on a regex pattern.
-  - Web, API, and CLI support.
+  - Hide posts if marked deleted by archive data source.
+  - Filter all served posts based on regex patterns.
+  - Web, API, CLI support.
 
-AQ supports MySQL and SQLite, so it's compatible with [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper), [Hayden (MySQL)](https://github.com/bbepis/Hayden), and [Ritual (SQLite)](https://github.com/sky-cake/Ritual) archive downloaders.
+AQ supports MySQL and SQLite, so it's compatible with archive downloaders,
+  - [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper)
+  - [Hayden (MySQL)](https://github.com/bbepis/Hayden)
+  - [Ritual (SQLite)](https://github.com/sky-cake/Ritual)
+
+[ayasequart.org](https://ayasequart.org) uses Ritual.
 
 This project is a descendent of [Ayase](https://github.com/bibanon/ayase).
 
 
 ## Basic Set Up
 
-Use Python 3.12.x or 3.13.x.
+Use Python 3.12 or 3.13.
 
-At least version SQLite 3.35.0 is required if you want to use the moderation tools. AQ was developed against 3.47.0. You can check your installed version with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`.
+At least version SQLite 3.35.0 is required if you want to use the moderation tools. AQ was developed against SQLite 3.47.0. You can check your installed version with `python -c "import sqlite3; print(sqlite3.sqlite_version)"`.
 
 Assuming you have a data source set up, you can:
 
@@ -38,7 +44,6 @@ Assuming you have a data source set up, you can:
     python -m pip install -r requirements.txt
     python -m pip install -e .
     sudo apt update
-    sudo apt install python3-dev default-libmysqlclient-dev build-essential
     ```
 1. Install redis with `sudo apt install redis-server`, and do the following if you use systemd,
     ```bash
