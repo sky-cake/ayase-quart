@@ -979,22 +979,35 @@ async def get_post_counts_per_month_by_board(board: str) -> str:
 
 
 async def get_latest_ops_as_catalog(boards: list[str]):
-    latest_ops = await asyncio.gather(*(
-        db_q.query_dict(f"""
-            {get_selector(board)}
+    if not boards:
+        return [{'page': 1, 'threads': []}]
+
+    board_queries = '\nunion all\n'.join(
+        f"""
+        select * from (
+            {get_selector(board)},
+            {i} as board_order
             from `{board}`
             where op = 1
             order by num desc
-            limit 5;
-        """)
-        for board in boards
-    ))
+            limit 1
+        ) as t{i}"""
+        for i, board in enumerate(boards)
+    )
+
+    latest_ops = await db_q.query_dict(f"""
+        select *
+        from (
+            {board_queries}
+        ) as latest_ops
+        order by board_order, num desc;
+    """)
+
     return [{
         "page": 1,
         'threads': [
-            thread[0] | dict(nreplies='?', nimages='?', quotelinks={})
+            {k: v for k, v in thread.items() if k != 'board_order'} | dict(nreplies='?', nimages='?', quotelinks={})
             for thread in latest_ops
-            if thread
         ],
     }]
 
