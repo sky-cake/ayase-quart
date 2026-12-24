@@ -56,7 +56,7 @@ Assuming you have a data source set up, you can:
     - You may want to add `ExecStartPre=/mnt/aq/venv/bin/ayaseq prep hashjs` to your systemd service to automate this step.
 1. `python -m ayase_quart.main` to test things out. For a production webserver, see [below](#webservers).
 1. Visit `http(s)://<IP_ADDRESS>:<PORT>`. The default is [http://127.0.0.1:9001](http://127.0.0.1:9001).
-1. [Optional] [Set up lnx-rs](#lnx-setup) for the fastest search experience.
+1. [Optional] [Set up lnx](#lnx-setup) for the fastest search experience.
 1. [Optional] Submit pull requests with fixes and new features!
 
 

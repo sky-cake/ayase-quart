@@ -5,74 +5,85 @@
 <div class="mw800 mauto">
 <h2>About</h2>
 
-Ayase Quart (AQ) is an interface for 4chan/Lainchan archives using the Asagi database schema. What sets it apart from other archives is its advanced search options such as,
+Ayase Quart (AQ) is an interface for 4chan and Vichan archives using the Asagi database schema. What sets it apart from other archives is its continuous development, and advanced search options.
 
 <ul>
-    <li>- Searching replies with certain OPs - good for searching generals.</li>
-    <li>- Full-text-search (FTS) using lnx-search.</li>
-    <li>- Gallery mode for search results.</li>
-    <li>- Written using Python3.13 and Quart.</li>
+    <li>Search replies with certain OPs - good for searching generals.</li>
+    <li>Full-Text-Search using <a href="https://github.com/lnx-search/lnx">lnx</a>.</li>
+    <li>Gallery mode for search results.</li>
+    <li>Moderation system.</li>
+    <li>Written using Python 3.13 and Quart.</li>
 </ul>
 
-AQ supports MySQL and SQLite, so it's compatible with <a href="https://github.com/bibanon/neofuuka-scraper" target="_blank">Neofuuka (MySQL)</a>, <a href="https://github.com/bbepis/Hayden" target="_blank">Hayden (MySQL)</a>, and <a href="https://github.com/sky-cake/Ritual" target="_blank">Ritual (SQLite)</a> archive downloaders.
+AQ supports MySQL and SQLite, so it's compatible with archive downloaders,
+
+<ul>
+    <li><a href="https://github.com/sky-cake/Ritual" target="_blank">Ritual (SQLite)</a></li>
+    <li><a href="https://github.com/bibanon/neofuuka-scraper" target="_blank">Neofuuka (MySQL)</a></li>
+    <li><a href="https://github.com/sky-cake/neofuuka-scraper-plus-filters" target="_blank">Neofuuka Plus Filters (MySQL)</a></li>
+    <li><a href="https://github.com/bbepis/Hayden" target="_blank">Hayden (MySQL)</a></li>
+</ul>
 
 <h2 id="news">News</h2>
 
 <ul>
-    <li>- [2026-12-22] [enhance] Theme selection; Settings + UI polish.
-    <li>- [2026-12-20] [enhance] Search subject OR comment with a single value.
-    <li>- [2026-11-27] [fix] /fts multi-board search pagination.
-    <li>- [2026-11-27] [fix] /sql multi-board search.
-    <li>- [2026-11-24] [feature] Search /catalog page.
-    <li>- [2026-11-08] [enhance] Moderation post nuking abilities. More routes can nuke posts.
-    <li>- [2026-10-27] [feature] Kuroba mode gets nested replies on search results.
-    <li>- [2026-09-30] [feature] Support flags on /pol/.
+    <li>[2026-12-23] [enhance] Admin/moderation UI improvements.
+    <li>[2026-12-23] [dependency] No more redis.
+    <li>[2026-12-23] [deprecate] API Key bearer token replaces the signed user credential tokens.
+    <li>[2026-12-22] [enhance] Theme selection; Settings + UI polish.
+    <li>[2026-12-20] [enhance] Search subject OR comment with a single value.
+    <li>[2026-11-27] [fix] /fts multi-board search pagination.
+    <li>[2026-11-27] [fix] /sql multi-board search.
     <details><summary class="btnlink">more</summary>
-    <li>- [2026-09-18] [feature] Added settings. Available now: font and date preferences.
-    <li>- [2026-09-18] [enhance] Mobile catalog improvement.
-    <li>- [2026-09-17] [enhance] <code>ayaseq check</code> command for verifying configs.
-    <li>- [2026-09-15] [enhance] Improved LNX search syntax parsing.
-    <li>- [2026-09-05] [enhance] Search form overhaul.
-    <li>- [2026-06-21] [feature] Moderation [Nuke] button added.
-    <li>- [2026-05-21] [fix] Double escaping in vichan.
-    <li>- [2026-05-10] [enhance] Mobile quotelink previews match 4chan.org.
-    <li>- [2026-03-15] [enhance] Support serving media from md5 hash URIs aka media_fp = "sutra".
-    <li>- [2025-12-30] [enhance] Many html and javascript improvements.
-    <li>- [2025-11-25] [enhance] Added search form comparison operators.
-    <li>- [2025-11-25] [fix] Search form filename for index search.
-    <li>- [2025-11-13] [fix] Post previews not disappearing with mouseout events.
-    <li>- [2025-11-13] [security] Full CSP header support.
-    <li>- [2025-11-11] [deprecate] Removed archiveposting and messaging.
-    <li>- [2025-11-11] [security] CSRF fixed.
-    <li>- [2025-09-13] [enhance] Search plugins.
-    <li>- [2025-08-30] [enhance] Removed over 7kB compressed CSS (over 27kB uncompressed).
-    <li>- [2025-08-27] [refactor] Dropped the image tagger search. It will return once a plugin system is devised.</li>
-    <li>- [2025-06-30] [enhance] Added archived-post counts per-month per-board plotting.</li>
-    <li>- [2025-06-23] [enhance] Search form drag 'n drop MD5.</li>
-    <li>- [2025-06-23] [enhance] Cleansed search params urls.</li>
-    <li>- [2025-06-15] [fix] /ayase_quart/ html escaping.</li>
-    <li>- [2025-06-15] [enhance] Incremental FTS updating.</li>
-    <li>- [2025-05-16] [enhance] Updated to Python3.13.</li>
-    <li>- [2025-05-16] [enhance] Index search highlighting.</li>
-    <li>- [2025-05-16] [enhance] Media height/width now minimum value search fields, not exact values.</li>
-    <li>- [2025-05-08] [fix] Page > 1 image search results.</li>
-    <li>- [2025-05-08] [fix] Image hover glitch.</li>
-    <li>- [2025-05-08] [enhance] Image search results ext highlighting.</li>
-    <li>- [2025-05-06] [fix] FTS board search bug resulting in 0 results for some boards.</li>
-    <li>- [2025-05-05] [enhance] Combined all info pages into the about page.</li>
-    <li>- [2025-05-05] [fix] All media can now expand and contract.</li>
-    <li>- [2025-05-04] [feature] Added 3 new filters to sql and fts searching - subject/comment length, and "is file archived?"</li>
-    <li>- [2025-04-23] [enhance] Set width and centered content on all pages; Search form styles now finalized.</li>
-    <li>- [2025-04-18] [fix] Post titles.</li>
-    <li>- [2025-04-15] [feature] File upload search now supported.</li>
-    <li>- [2025-04-09] [fix] Fixed full text search result matching.</li>
-    <li>- [2025-04-09] [fix] Removed search result single page limitations caused by previous algorithm.</li>
-    <li>- [2025-03-27] [enhance] Updated timestamp formats and added relative times.</li>
-    <li>- [2025-03-26] [feature] Added stats that lists AQ data, as requested by the community.</li>
-    <li>- [2025-03-23] [feature] Added search term highlighting.</li>
-    <li>- [2025-03-23] [feature] Added code block styling.</li>
-    <li>- [2025-03-22] [feature] The downloader, <a href="https://github.com/sky-cake/Ritual" target="_blank">Ritual</a>, can now generate thumbnails locally from full media.</li>
-    <li>- [2025-03-16] [style] Added fun images to <a href="{{url_for('bp_web_app.v_index')}}" target="_blank">home page</a>; new favicon.</li>
+    <li>[2026-11-24] [feature] Search /catalog page.
+    <li>[2026-11-08] [enhance] Moderation post nuking abilities. More routes can nuke posts.
+    <li>[2026-10-27] [feature] Kuroba mode gets nested replies on search results.
+    <li>[2026-09-30] [feature] Support flags on /pol/.
+    <li>[2026-09-18] [feature] Added settings. Available now: font and date preferences.
+    <li>[2026-09-18] [enhance] Mobile catalog improvement.
+    <li>[2026-09-17] [enhance] <code>ayaseq check</code> command for verifying configs.
+    <li>[2026-09-15] [enhance] Improved LNX search syntax parsing.
+    <li>[2026-09-05] [enhance] Search form overhaul.
+    <li>[2026-06-21] [feature] Moderation [Nuke] button added.
+    <li>[2026-05-21] [fix] Double escaping in vichan.
+    <li>[2026-05-10] [enhance] Mobile quotelink previews match 4chan.org.
+    <li>[2026-03-15] [enhance] Support serving media from md5 hash URIs aka media_fp = "sutra".
+    <li>[2025-12-30] [enhance] Many html and javascript improvements.
+    <li>[2025-11-25] [enhance] Added search form comparison operators.
+    <li>[2025-11-25] [fix] Search form filename for index search.
+    <li>[2025-11-13] [fix] Post previews not disappearing with mouseout events.
+    <li>[2025-11-13] [security] Full CSP header support.
+    <li>[2025-11-11] [deprecate] Removed archiveposting and messaging.
+    <li>[2025-11-11] [security] CSRF fixed.
+    <li>[2025-09-13] [enhance] Search plugins.
+    <li>[2025-08-30] [enhance] Removed over 7kB compressed CSS (over 27kB uncompressed).
+    <li>[2025-08-27] [refactor] Dropped the image tagger search. It will return once a plugin system is devised.</li>
+    <li>[2025-06-30] [enhance] Added archived-post counts per-month per-board plotting.</li>
+    <li>[2025-06-23] [enhance] Search form drag 'n drop MD5.</li>
+    <li>[2025-06-23] [enhance] Cleansed search params urls.</li>
+    <li>[2025-06-15] [fix] /ayase_quart/ html escaping.</li>
+    <li>[2025-06-15] [enhance] Incremental FTS updating.</li>
+    <li>[2025-05-16] [enhance] Updated to Python3.13.</li>
+    <li>[2025-05-16] [enhance] Index search highlighting.</li>
+    <li>[2025-05-16] [enhance] Media height/width now minimum value search fields, not exact values.</li>
+    <li>[2025-05-08] [fix] Page > 1 image search results.</li>
+    <li>[2025-05-08] [fix] Image hover glitch.</li>
+    <li>[2025-05-08] [enhance] Image search results ext highlighting.</li>
+    <li>[2025-05-06] [fix] FTS board search bug resulting in 0 results for some boards.</li>
+    <li>[2025-05-05] [enhance] Combined all info pages into the about page.</li>
+    <li>[2025-05-05] [fix] All media can now expand and contract.</li>
+    <li>[2025-05-04] [feature] Added 3 new filters to sql and fts searching - subject/comment length, and "is file archived?"</li>
+    <li>[2025-04-23] [enhance] Set width and centered content on all pages; Search form styles now finalized.</li>
+    <li>[2025-04-18] [fix] Post titles.</li>
+    <li>[2025-04-15] [feature] File upload search now supported.</li>
+    <li>[2025-04-09] [fix] Fixed full text search result matching.</li>
+    <li>[2025-04-09] [fix] Removed search result single page limitations caused by previous algorithm.</li>
+    <li>[2025-03-27] [enhance] Updated timestamp formats and added relative times.</li>
+    <li>[2025-03-26] [feature] Added stats that lists AQ data, as requested by the community.</li>
+    <li>[2025-03-23] [feature] Added search term highlighting.</li>
+    <li>[2025-03-23] [feature] Added code block styling.</li>
+    <li>[2025-03-22] [feature] The downloader, <a href="https://github.com/sky-cake/Ritual" target="_blank">Ritual</a>, can now generate thumbnails locally from full media.</li>
+    <li>[2025-03-16] [feature] News introduced.</li>
     </details>
 </ul>
 
