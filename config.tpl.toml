@@ -44,8 +44,6 @@ comments_preescaped = false # false (4chan), true (vichan|lainchan|holotower)
 
 [stats]
 enabled = true # true/false - allow endpoints for users to view [(posts / YYYY-MM) / board]
-redis = true
-redis_db = 2
 
 
 [db]
@@ -74,16 +72,6 @@ password = 'asagi'
 database = 'asagi'
 min_size = 1
 max_size = 50
-
-
-# creates a connection pool per db per process
-# db is set per functionality (ex: [moderation])
-[redis] # follow coredis connection keys
-host = "127.0.0.1"
-port = 6379
-max_connections = 1000 # ensure max open file is high enough on linux (ulimit)
-password = 'mypassword'
-ssl = false
 
 
 [media]
@@ -191,7 +179,6 @@ n_reports_then_hide = 1
 hide_upstream_deleted_posts = true # hide upstream staff deleted posts in archive
 remove_replies_to_hidden_op = true # true, false # If remove_op_replies is true, then replies to hidden OPs are also hidden
 
-# 'redis' is currently not supported
 filter_cache_type = 'sqlite' # 'sqlite'
 
 regex_filter = '' # never serve posts matching this regex pattern e.g. 'gentoo|based'

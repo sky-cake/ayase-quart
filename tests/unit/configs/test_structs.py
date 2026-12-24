@@ -8,7 +8,6 @@ from ayase_quart.configs import (
     index_search_conf,
     media_conf,
     mod_conf,
-    redis_conf,
     site_conf,
     stats_conf,
     vanilla_search_conf,
@@ -21,7 +20,6 @@ from ayase_quart.configs.structs import (
     IndexSearchConfig,
     MediaConfig,
     ModerationConfig,
-    RedisConfig,
     SearchPluginsConfig,
     SiteConfig,
     StatsConfig,
@@ -38,7 +36,6 @@ def test_from_dict_matches_loaded_config():
     assert db_conf == DbConfig.from_dict(conf.get('db', {}))
     assert index_search_conf == IndexSearchConfig.from_dict(conf.get('index_search', {}))
     assert vanilla_search_conf == VanillaSearchConfig.from_dict(conf.get('vanilla_search', {}))
-    assert redis_conf == RedisConfig.from_dict(conf.get('redis', {}))
     assert media_conf == MediaConfig.from_dict(conf.get('media', {}))
     assert mod_conf == ModerationConfig.from_dict(conf.get('moderation', {}))
     assert stats_conf == StatsConfig.from_dict(conf.get('stats', {}))
@@ -121,7 +118,6 @@ def test_media_config_transforms():
     (AppConfig, {'unknown_key': 1}),
     (SiteConfig, {'unknown_key': 1}),
     (DbConfig, {'unknown_key': 1}),
-    (RedisConfig, {'unknown_key': 1}),
     (MediaConfig, {'unknown_key': 1}),
     (IndexSearchConfig, {'unknown_key': 1}),
     (ModerationConfig, {'unknown_key': 1}),
@@ -154,8 +150,8 @@ def test_wrong_types_raise():
         AppConfig.from_dict({'port': 'not-a-port'})
     with pytest.raises(ValidationError, match='testing'):
         AppConfig.from_dict({'testing': 'true'})
-    with pytest.raises(ValidationError, match='redis_db'):
-        StatsConfig.from_dict({'redis_db': 2.5})
+    with pytest.raises(ValidationError, match='enabled'):
+        StatsConfig.from_dict({'enabled': 'yes'})
     with pytest.raises(ValidationError, match='admin_user'):
         ModerationConfig.from_dict({'admin_user': 1})
 
@@ -163,12 +159,9 @@ def test_wrong_types_raise():
 def test_range_validation():
     with pytest.raises(ValidationError, match='port'):
         AppConfig.from_dict({'port': 0})
-    with pytest.raises(ValidationError, match='max_connections'):
-        RedisConfig.from_dict({'max_connections': 0})
 
 
 def test_optional_none_allowed():
-    RedisConfig.from_dict({'password': None})
     AppConfig.from_dict({'ssl_key': None})
 
 
@@ -190,11 +183,6 @@ def test_explicit_values_preserved():
     conf = SiteConfig.from_dict({'site_email': '', 'anonymous_username': 'Guest'})
     assert conf.site_email == ''
     assert conf.anonymous_username == 'Guest'
-
-    redis = RedisConfig.from_dict({'port': 1234, 'password': None, 'ssl': False})
-    assert redis.port == 1234
-    assert redis.password is None
-    assert redis.ssl is False
 
 
 def test_empty_string_not_coerced_to_default():

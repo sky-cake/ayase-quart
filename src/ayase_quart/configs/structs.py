@@ -115,8 +115,6 @@ class ArchiveConfig(BaseConfig):
 
 class StatsConfig(BaseConfig):
     enabled: bool = False
-    redis: bool = False
-    redis_db: NonNegInt = 2
 
 
 class MysqlConfig(BaseConfig):
@@ -151,14 +149,6 @@ class DbConfig(BaseConfig):
     mysql: MysqlConfig = MysqlConfig()
     sqlite: SqliteConfig = SqliteConfig()
     postgresql: PostgresqlConfig = PostgresqlConfig()
-
-
-class RedisConfig(BaseConfig):
-    host: str = '127.0.0.1'
-    port: Port = 6379
-    max_connections: PosInt = 1000
-    password: str | None = None
-    ssl: bool = False
 
 
 class MediaConfig(BaseConfig):

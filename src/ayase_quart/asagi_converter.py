@@ -7,11 +7,8 @@ from itertools import batched
 from textwrap import dedent
 
 from async_lru import alru_cache
-from coredis.exceptions import RedisError
 
-from .configs import stats_conf
 from .db import db_q
-from .db.redis import get_redis
 from .posts.capcodes import Capcode
 from .posts.comments import html_comment, html_title
 from .posts.quotelinks import (
@@ -915,7 +912,6 @@ async def is_post_op(board: str, num: int) -> bool:
 
 
 STATS_CACHE_SECONDS = 60 * 60 * 24
-stats_redis_lock = asyncio.Lock()
 
 
 @alru_cache(ttl=STATS_CACHE_SECONDS)
@@ -955,27 +951,7 @@ async def _get_post_counts_per_month_by_board(board: str):
 
 
 async def get_post_counts_per_month_by_board(board: str) -> str:
-    redis = None
-    if stats_conf.redis:
-        redis = get_redis(stats_conf.redis_db)
-        key = f'post_counts_{board}'
-        try:
-            async with stats_redis_lock, redis:
-                # Old coverage values were cached without an expiration.
-                if await redis.ttl(key) >= 0:
-                    if cached := await redis.get(key):
-                        return cached
-        except (RedisError, RuntimeError):
-            redis = None
-
-    post_counts = json.dumps(await _get_post_counts_per_month_by_board(board))
-    if redis is not None:
-        try:
-            async with stats_redis_lock, redis:
-                await redis.set(key, post_counts, ex=STATS_CACHE_SECONDS)
-        except (RedisError, RuntimeError):
-            pass
-    return post_counts
+    return json.dumps(await _get_post_counts_per_month_by_board(board))
 
 
 async def get_latest_ops_as_catalog(boards: list[str]):

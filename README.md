@@ -43,19 +43,7 @@ Assuming you have a data source set up, you can:
     pip install --upgrade pip
     python -m pip install -r requirements.txt
     python -m pip install -e .
-    sudo apt update
     ```
-1. Install redis with `sudo apt install redis-server`, and do the following if you use systemd,
-    ```bash
-    # Set line `supervised no` to `supervised systemd`.
-    # Configure listening port and whatever else you want.
-    sudo nano /etc/redis/redis.conf
-
-    sudo systemctl restart redis
-    sudo systemctl status redis
-    ```
-    - You could also use this redis docker image if you'd like.
-        - `sudo docker run -d --name redis-stack -p 6379:6379 -e REDIS_ARGS="--requirepass mypassword" redis/redis-stack-server:latest`
 1. Copy `./boards.tpl.toml` to `./boards.toml` and edit `./boards.toml` with your desired boards.
 1. Copy `./config.tpl.toml` to `./config.toml` and edit `./config.toml` with proper settings.
     -  Run `ayaseq prep secret` to generate a secret key and automatically it in `./config.toml`

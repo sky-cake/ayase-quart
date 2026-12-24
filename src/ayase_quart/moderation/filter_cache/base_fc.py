@@ -81,7 +81,7 @@ class BaseFilterCache(ABC):
 
     @abstractmethod
     async def _create_cache(self) -> None:
-        """Create the db schema, filter in redis, whatever"""
+        """Create and populate the filter cache."""
         raise NotImplementedError()
 
     @abstractmethod

@@ -9,7 +9,6 @@ from werkzeug.exceptions import HTTPException
 from .blueprints import blueprints
 from .configs import app_conf, index_search_conf, mod_conf, search_plugins_conf
 from .db import db_q
-from .db.redis import close_redis
 from .moderation import fc, init_moderation
 from .render import render_controller
 from .templates import render_constants, template_error_message
@@ -44,8 +43,6 @@ async def app_exception(e: Exception):
 
 
 async def close_dbs():
-    close_redis()
-
     await db_q.close_db_pool()
 
     if mod_conf.enabled:
