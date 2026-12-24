@@ -72,3 +72,17 @@ const apply_action = document.getElementById('apply_action');
 if (apply_action) {
     apply_action.addEventListener('click', apply_bulk_action);
 }
+
+const report_help_button = document.getElementById('report_help_button');
+const report_help_content = document.getElementById('report_help_content');
+
+function toggle_report_help() {
+    if (!report_help_button || !report_help_content) return;
+    const expanded = report_help_button.getAttribute('aria-expanded') === 'true';
+    report_help_button.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    report_help_content.hidden = !report_help_content.hidden;
+}
+
+if (report_help_button) {
+    report_help_button.addEventListener('click', toggle_report_help);
+}

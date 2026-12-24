@@ -151,7 +151,7 @@ async def formulate_reports_for_html_table(reports: list[dict]) -> list[dict]:
         #     continue # likely deleted, but not removed from posts table due to it possibly being in FTS
 
         link = f'<a href="/{r.board_shortname}/thread/{r.thread_num}#p{r.num}">/{r.board_shortname}/thread/{r.thread_num}</a>'
-        d['Post'] = post_html if post_html else link
+        d['Post'] = f'<div class="report-post-scroll">{post_html if post_html else link}</div>'
 
         ds.append(d)
     return ds
