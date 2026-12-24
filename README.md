@@ -12,16 +12,18 @@ Ayase Quart (AQ) is an interface for 4chan and Vichan archives using the Asagi d
   - Full-text-search (FTS) using lnx-rs.
   - Gallery mode.
 - A moderation system.
-  - Nuke/Delete/Hide posts.
-  - Auto-hide reported content.
+  - Nuke posts.
+  - CRUD reports.
+  - Auto-hide reported content after N strikes.
   - Hide posts if marked deleted by archive data source.
   - Filter all served posts based on regex patterns.
   - Web, API, CLI support.
 
 AQ supports MySQL and SQLite, so it's compatible with archive downloaders,
-  - [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper)
-  - [Hayden (MySQL)](https://github.com/bbepis/Hayden)
   - [Ritual (SQLite)](https://github.com/sky-cake/Ritual)
+  - [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper)
+  - [Neofuuka Plus Filters (MySQL)](https://github.com/sky-cake/neofuuka-scraper-plus-filters)
+  - [Hayden (MySQL)](https://github.com/bbepis/Hayden)
 
 [ayasequart.org](https://ayasequart.org) uses Ritual.
 
@@ -46,35 +48,27 @@ Assuming you have a data source set up, you can:
     ```
 1. Copy `./boards.tpl.toml` to `./boards.toml` and edit `./boards.toml` with your desired boards.
 1. Copy `./config.tpl.toml` to `./config.toml` and edit `./config.toml` with proper settings.
-    -  Run `ayaseq prep secret` to generate a secret key and automatically it in `./config.toml`
+    -  Run `ayaseq prep secret` to generate a secret key and automatically place it in `./config.toml`
         - It is used for CSRF, API tokens, and other things.
-    - Run `ayaseq check` to check your configs are ok.
+    - Run `ayaseq check` to validate your configs.
     - If you do not have a data source to point to, set up one of the following. Ayase Quart provides some notes [below](#archive-set-up) to help set them up.
-        - [Ritual (SQLite)](https://github.com/sky-cake/Ritual)
-        - [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper)
-        - [Neofuuka Plus Filters (MySQL)](https://github.com/sky-cake/neofuuka-scraper-plus-filters)
-        - [Hayden (MySQL)](https://github.com/bbepis/Hayden) with MySQL.
-1. [Optional] If not using a reverse proxy to manage ssl certs for public access, create SSL certificates and put them in cwd (`./`). They should be called `cert.pem` and `key.pem`. See [below](https://github.com/sky-cake/ayase-quart?#certificates) for instructions/
 1. `ayaseq prep hashjs` will set HTML `<script>` integrity checksums in a file `asset_hashes.json`.
-1. `hypercorn -w 2 -b 127.0.0.1:9001 ayase_quart.main:app` to launch the webserver
+    - You may want to add `ExecStartPre=/mnt/aq/venv/bin/ayaseq prep hashjs` to your systemd service to automate this step.
+1. `python -m ayase_quart.main` to test things out. For a production webserver, see [below](#webservers).
 1. Visit `http(s)://<IP_ADDRESS>:<PORT>`. The default is [http://127.0.0.1:9001](http://127.0.0.1:9001).
-1. [Optional] Set up a full text search (FTS) database for index searching.
-   - Choose a search engine and run its docker container with `docker compose up`.
-   - Learn about configuring search engines [here](https://github.com/sky-cake/ayase-quart/wiki/03_SE_Quickstart).
-   - Ayase Quart supports the LNX search engine. We have compiled some [search engine notes](./index_search/README.md) during testing phase for your discretion.
-
-        | Engine | GitHub | Notes |
-        |-------------|--------|-------|
-        | [LNX      ](https://docs.lnx.rs/) | [lnx](https://github.com/lnx-search/lnx) | (fully supported, tested) |
-
-    - Remember to check that your config port matches the docker container port.
-    - Run:
-        ```sh
-        ayaseq search index create
-        ayaseq search load full board1 [board2 [board3 ...]]
-        ```
-
+1. [Optional] [Set up lnx-rs](#lnx-setup) for the fastest search experience.
 1. [Optional] Submit pull requests with fixes and new features!
+
+
+## Webservers
+
+Use Hypercorn, Gunicorn, or another ASGI webserver in production. Here are some examples.
+
+- [Hypercorn](https://hypercorn.readthedocs.io/en/latest/how_to_guides/configuring.html)
+    - `venv/bin/hypercorn --config hypercorn.toml src/ayase_quart.main:app`
+    - `hypercorn -w 2 -b 127.0.0.1:9001 ayase_quart.main:app`
+- [Gunicorn](https://gunicorn.org/reference/settings/)
+    - `venv/bin/python -m gunicorn main:app --pythonpath src --bind 127.0.0.1:9001 --worker-class asgi --asgi-loop uvloop --workers 2`
 
 
 ## Database Operations
@@ -97,7 +91,7 @@ Loading bp plugin: plugins.blueprints.bp_tagger
 
 **Note:**
 
-There is a computer science problem (?) we've run into with our search plugins called "[post-filtering](https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/post-filtering/#single-query-scenario)".
+There is a computer science problem we've run into with our search plugins called "[post-filtering](https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/post-filtering/#single-query-scenario)".
 
 Because plugin search is uncoupled from our native search (AQ's sql or fts search), there is no way to do common pagination. Once we get our board_2_nums from the plugin search results, there is another round of filtering to do via native search. This second round makes final page sizes unpredictable - they can be less than or equal to the plugin search result's page size. For example, final page sizes will often be much less for bigger databases, or more complex search terms. To address this, plugin search developers should do the following,
   - If ONLY plugin form fields have been submitted, do regular paging with your plugin.
@@ -111,6 +105,8 @@ Not currently available. Feel free to help out with this!
 
 
 ## LNX Setup
+
+We have integrated https://github.com/lnx-search/lnx into AQ for Full-Text-Search.
 
 Only LNX 0.9.0 is supported. 0.10.0 is not a completed version of LNX.
 
@@ -139,7 +135,7 @@ Terminal A
 Here is a script to help you spin up LNX.
 
 ```bash
-# sudo nano /usr/local/bin/start_lnx.sh
+# sudo nano /usr/local/bin/lnx_start.sh
 #!/usr/bin/env bash
 set -e
 
@@ -152,9 +148,10 @@ cd /mnt/aq/index_search/lnx/ # Change the path to your lnx folder.
 /usr/bin/docker compose up -d
 ```
 
-And here is a script to help you auto-increment the LNX.
+And here is a script to feed LNX new archive posts,
 
 ```bash
+# sudo nano /usr/local/bin/lnx_incr.sh
 #!/bin/bash
 
 if curl http://localhost:8000/indexes/posts/stats | grep -q '"status":200'; then
@@ -165,7 +162,7 @@ fi
 The following systemd service can run this script for you on reboots.
 
 ```ini
-# sudo nano /etc/systemd/system/start_lnx.service
+# sudo nano /etc/systemd/system/lnx_start.service
 [Unit]
 Description=Drop caches and start lnx docker container
 
@@ -176,7 +173,7 @@ After=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/mnt/aq/index_search/lnx/ # Change the path to your lnx folder.
-ExecStart=/usr/local/bin/start_lnx.sh
+ExecStart=/usr/local/bin/lnx_start.sh
 RemainAfterExit=yes
 
 [Install]
@@ -259,19 +256,6 @@ Options:
 ```
 
 
-## Contributing
-
-### Formatting
-
-Do **not** sort imports automatically. If not configured correctly, some tools will not respect `#noqa`, and will shuffle or delete `quart_flask_patch`.
-
-Lint checking can be performed using ruff:
-
-```sh
-python -m pip install ruff
-ruff check
-```
-
 ### Other
 JS `<script>` ressources should be served with integrity checksums in production.
 ```bash
@@ -286,9 +270,11 @@ When doing multiple edits during development/debugging, disabling integrity chec
 <script type="text/javascript" defer src="/static/js/index.js"></script>
 ```
 
+
 ## Production
 
 Check [`systemd.conf`](/systemd.conf) for an example systemd config file.
+
 
 ## Debugging in VS Code
 
