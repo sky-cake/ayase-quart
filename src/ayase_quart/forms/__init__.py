@@ -396,9 +396,14 @@ class UserCreateForm(UserBaseForm):
             raise ValidationError()
 
 
+class ProfileForm(QuartForm):
+    password_cur = PasswordField('Current Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Current Password'})
+    password_new = PasswordField('New Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'New Password'})
+
+
 class UserEditForm(UserBaseForm):
-    password_cur = PasswordField('Current Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Password'})
-    password_new = PasswordField('New Password', validators=[Length(min=0, max=512)], render_kw={'placeholder': 'Password'})
+    password_cur = PasswordField('Current Password', validators=[DataRequired(), Length(min=1, max=512)], render_kw={'placeholder': 'Current Password (Required)'})
+    password_new = PasswordField('New Password', validators=[Length(min=0, max=512)], render_kw={'placeholder': 'New Password (Optional)'})
 
     # raise RuntimeError('this validation does not work https://quart-wtf.readthedocs.io/en/latest/how_to_guides/form.html#async-custom-validators')
     async def async_validators_password_new(self, field):

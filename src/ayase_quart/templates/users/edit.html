@@ -1,27 +1,62 @@
 {% extends 'base.html' %}
 
 {% block body %}
-    <form action="{{ url_for('bp_web_admin.users_edit', user_id=user.user_id) }}" class="form" method="post">
+    <form action="{{ url_for('bp_web_admin.users_edit', user_id=user.user_id) }}" class="form form-wide" method="post">
         {{ form.csrf_token() }}
 
-        <strong>Username:</strong> {{ user.username }}
-        <p><strong>Created At:</strong> {{ user.created_at }}</p>
-        <p><strong>Last Login:</strong> {{ user.last_login_at }}</p>
+        <div class="form-meta">
+            <div class="form-meta-item"><span>Username</span><strong>{{ user.username }}</strong></div>
+            <div class="form-meta-item"><span>Created</span><strong>{{ format_datetime_minute(user.created_at) }}</strong></div>
+            <div class="form-meta-item"><span>Last Login</span><strong>{{ format_datetime_minute(user.last_login_at) }}</strong></div>
+        </div>
 
-        <p><label for="{{ form.password_cur.id }}">{{ form.password_cur.label }}</label>{{ form.password_cur() }}</p>
-        <p><label for="{{ form.password_new.id }}">{{ form.password_new.label }} [Optional]</label>{{ form.password_new() }}</p>
-        <p><label for="{{ form.is_admin.id }}">{{ form.is_admin.label }}</label>{{ form.is_admin() }}</p>
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label class="visually-hidden" for="{{ form.password_new.id }}">{{ form.password_new.label }}</label>
+                {{ form.password_new(placeholder='New Password (Optional)') }}
+            </div>
+        </div>
 
-        <p>{{ form.permissions.label }}
-            <label for="{{ form.permissions.id }}">
-            <button class="btn inline p4" id="select_all">Check All</button>
-            <br>
-            </label>{{ form.permissions() }}
-        </p>
+        <div class="settings_group">
+            <div class="settings_field">
+                {{ form.is_admin() }}
+                <label for="{{ form.is_admin.id }}">{{ form.is_admin.label }}</label>
+            </div>
+            <p id="admin_permissions_note" class="form-note" hidden>Admins have all permissions.</p>
 
-        <p><label for="{{ form.is_active.id }}">{{ form.is_active.label }}</label>{{ form.is_active() }}</p>
-        <p><label for="{{ form.notes.id }}">{{ form.notes.label }}</label>{{ form.notes() }}</p>
-        <button class="btn mb-1" type="submit">Save</button>
+            <div id="permissions_group" class="settings_field">
+                <div class="form-field-header">
+                    <label for="{{ form.permissions.id }}">{{ form.permissions.label }}</label>
+                    <button class="btn icon-btn" type="button" id="select_all" title="Select all" aria-label="Select all">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m16 9-5.5 5.5L8 12"/></svg>
+                    </button>
+                </div>
+                {{ form.permissions() }}
+            </div>
+
+            <div class="settings_field">
+                {{ form.is_active() }}
+                <label for="{{ form.is_active.id }}">{{ form.is_active.label }}</label>
+            </div>
+        </div>
+
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label for="{{ form.notes.id }}">{{ form.notes.label }}</label>
+                {{ form.notes(rows=4, placeholder='Optional notes') }}
+            </div>
+        </div>
+
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label class="visually-hidden" for="{{ form.password_cur.id }}">{{ form.password_cur.label }}</label>
+                {{ form.password_cur(placeholder='Current Password (Required)') }}
+            </div>
+        </div>
+
+        <div class="form-actions mt-1">
+            <button class="btn" type="submit">Save</button>
+        </div>
     </form>
 
     <script type="text/javascript" defer src="/static/js/admin_users.js" {{ get_integrity("admin_users.js")|safe }}></script>

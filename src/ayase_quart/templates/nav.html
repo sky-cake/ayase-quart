@@ -11,16 +11,12 @@
     {% if logged_in or is_admin or can_nuke %}
         <div class="site-nav-group site-account-nav" role="group" aria-label="Moderation and account">
             {% if moderation_enabled %}
-                {% if is_admin or can_list_users or can_create_users %}
+                {% if current_web_usr.is_admin and current_web_usr.is_active %}
                 <div>
                     <strong>Users</strong>
                     <ul>
-                        {% if is_admin or can_list_users %}
-                            <li><a href="{{ url_for('bp_web_admin.users_index') }}">List</a></li>
-                        {% endif %}
-                        {% if is_admin or can_create_users %}
-                            <li><a href="{{ url_for('bp_web_admin.users_create') }}">New</a></li>
-                        {% endif %}
+                        <li><a href="{{ url_for('bp_web_admin.users_index') }}">List</a></li>
+                        <li><a href="{{ url_for('bp_web_admin.users_create') }}">New</a></li>
                     </ul>
                 </div>
                 {% endif %}
@@ -30,6 +26,7 @@
                         <li><a href="{{ url_for('bp_web_admin.latest') }}">Latest Posts</a></li>
                     </ul>
                 </div>
+                {% if can_web_usr(Permissions.report_read) %}
                 <div>
                     <strong>Moderation</strong>
                     <ul>
@@ -37,6 +34,7 @@
                         <li><a href="{{ url_for('bp_web_moderation.reports_closed') }}">Closed</a></li>
                     </ul>
                 </div>
+                {% endif %}
             {% endif %}
             {% if can_nuke %}
                 <div>
@@ -53,6 +51,7 @@
             <div>
                 <strong>Session</strong>
                 <ul>
+                    <li><a href="{{ url_for('bp_web_auth.profile') }}">Profile</a></li>
                     <li>
                         <form action="{{ url_for('bp_web_auth.logout') }}" method="post">
                             <button class="btnlink" type="submit">Sign Out</button>

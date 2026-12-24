@@ -5,22 +5,21 @@ from ...asagi_converter import get_latest_ops_as_catalog
 from ...boards import board_shortnames
 from ...forms import UserCreateForm, UserEditForm, CSRFForm
 from ...moderation.auth_web import (
-    current_web_usr,
     load_web_usr_data,
     login_web_usr_required,
     require_web_usr_is_active,
-    require_web_usr_permissions,
+    require_web_usr_is_admin,
     web_usr_is_admin,
     web_usr_can_post_delete
 )
 from ...moderation.user import (
-    Permissions,
     create_user_if_not_exists,
     delete_user,
     edit_user,
     get_all_users,
     get_user_by_id,
-    is_valid_creds
+    is_valid_creds,
+    meets_active_admin_requirements
 )
 from ...posts.template_optimizer import render_catalog_card, wrap_post_t
 from ...render import render_controller
@@ -42,7 +41,6 @@ bp = Blueprint('bp_web_admin', __name__)
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.archive_latest_view])
 @web_usr_is_admin
 @web_usr_can_post_delete
 async def latest(is_admin: bool, can_post_delete: bool):
@@ -71,29 +69,28 @@ def list_to_html_ul(items: list[str], klass=None) -> str:
     return f"<ul {klass}>{lis}</ul>"
 
 
-def user_nav_context() -> dict[str, bool]:
-    return {
-        'logged_in': True,
-        'can_list_users': current_web_usr.has_permissions([Permissions.user_read]),
-        'can_create_users': current_web_usr.has_permissions([Permissions.user_create]),
-    }
-
-
 @bp.get('/users')
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.user_read])
+@require_web_usr_is_admin
 @web_usr_is_admin
 async def users_index(is_admin: bool):
     users = await get_all_users()
     ds = []
     for u in users:
+        actions = [f'<a href="{url_for("bp_web_admin.users_edit", user_id=u.user_id)}">View</a>']
+
+        if await meets_active_admin_requirements(u.user_id):
+            actions.append(f'<a href="{url_for("bp_web_admin.users_delete", user_id=u.user_id)}">Delete</a>')
+        else:
+            actions.append(
+                '<span class="disabled" aria-disabled="true" '
+                'title="There must always be at least one active admin."><s>Delete</s></span>'
+            )
+
         d = {}
-        d['Actions'] = f"""
-            <a href="{url_for('bp_web_admin.users_edit', user_id=u.user_id)}">View</a> |
-            <a href="{url_for('bp_web_admin.users_delete', user_id=u.user_id)}">Delete</a>
-        """
+        d['Actions'] = ' | '.join(actions)
         d['Username'] = u['username']
         d['Is Admin'] = u['is_admin']
         d['Permissions'] = list_to_html_ul(sorted([p.name for p in u['permissions']] if u['permissions'] else []), klass='disc')
@@ -108,7 +105,7 @@ async def users_index(is_admin: bool):
         is_admin=is_admin,
         title='Users',
         tab_title='Users',
-        **user_nav_context(),
+        logged_in=True,
     )
 
 
@@ -116,17 +113,23 @@ async def users_index(is_admin: bool):
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.user_read])
+@require_web_usr_is_admin
 @web_usr_is_admin
 async def users_view(is_admin: bool, user_id: str):
     user = await get_user_by_id(user_id)
+    if not user:
+        await flash('That user does not exist.')
+        return redirect(url_for('bp_web_admin.users_index'))
+
+    delete_allowed = await meets_active_admin_requirements(user_id)
     return await render_controller(
         template_users_view,
         user=user,
+        delete_allowed=delete_allowed,
         is_admin=is_admin,
         title='Users',
         tab_title='Users',
-        **user_nav_context(),
+        logged_in=True,
     )
 
 
@@ -135,7 +138,7 @@ async def users_view(is_admin: bool, user_id: str):
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.user_create])
+@require_web_usr_is_admin
 @web_usr_is_admin
 async def users_create(is_admin: bool):
     form: UserCreateForm = await UserCreateForm.create_form()
@@ -144,10 +147,10 @@ async def users_create(is_admin: bool):
         username = form.username.data
         password = form.password.data
         permissions = form.permissions.data
-        is_admin = form.is_admin.data
+        target_is_admin = form.is_admin.data
         is_active = form.is_active.data
         notes = form.notes.data
-        message = await create_user_if_not_exists(username, password, is_active, is_admin, permissions, notes)
+        message = await create_user_if_not_exists(username, password, is_active, target_is_admin, permissions, notes)
         await flash(message)
         return redirect(url_for('bp_web_admin.users_index'))
 
@@ -157,7 +160,7 @@ async def users_create(is_admin: bool):
         title='Create User',
         tab_title='Create User',
         is_admin=is_admin,
-        **user_nav_context(),
+        logged_in=True,
     )
 
 
@@ -166,7 +169,7 @@ async def users_create(is_admin: bool):
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.user_update])
+@require_web_usr_is_admin
 @web_usr_is_admin
 async def users_edit(is_admin: bool, user_id: str):
     form: UserEditForm = await UserEditForm.create_form()
@@ -184,12 +187,12 @@ async def users_edit(is_admin: bool, user_id: str):
             return redirect(url_for('bp_web_admin.users_edit', user_id=user_id))
 
         password_new = form.password_new.data
-        is_admin = form.is_admin.data
+        target_is_admin = form.is_admin.data
         permissions = form.permissions.data
         is_active = form.is_active.data
         notes = form.notes.data
 
-        flash_msg, code = await edit_user(user.get('user_id'), password=password_new, is_admin=is_admin, is_active=is_active, notes=notes, permissions=permissions)
+        flash_msg, code = await edit_user(user.get('user_id'), password=password_new, is_admin=target_is_admin, is_active=is_active, notes=notes, permissions=permissions)
 
         await flash(flash_msg)
 
@@ -206,7 +209,7 @@ async def users_edit(is_admin: bool, user_id: str):
         title='Edit User',
         tab_title='Edit User',
         is_admin=is_admin,
-        **user_nav_context(),
+        logged_in=True,
     )
 
 
@@ -215,19 +218,23 @@ async def users_edit(is_admin: bool, user_id: str):
 @login_web_usr_required
 @load_web_usr_data
 @require_web_usr_is_active
-@require_web_usr_permissions([Permissions.user_delete])
+@require_web_usr_is_admin
 @web_usr_is_admin
 async def users_delete(is_admin: bool, user_id: str):
+    user = await get_user_by_id(user_id)
+    if not user:
+        await flash('That user does not exist.')
+        return redirect(url_for('bp_web_admin.users_index'))
+
+    if not await meets_active_admin_requirements(user_id):
+        await flash('User not deleted. There must always be at least one active admin.')
+        return redirect(url_for('bp_web_admin.users_index'))
+
     form: CSRFForm = await CSRFForm.create_form()
 
     if request.method == 'POST' and (await form.validate_on_submit()):
         flash_msg, code = await delete_user(user_id)
         await flash(flash_msg)
-        return redirect(url_for('bp_web_admin.users_index'))
-
-    user = await get_user_by_id(user_id)
-    if not user:
-        await flash('That user does not exist.')
         return redirect(url_for('bp_web_admin.users_index'))
 
     return await render_controller(
@@ -238,5 +245,5 @@ async def users_delete(is_admin: bool, user_id: str):
         tab_title='Delete User',
         is_admin=is_admin,
         form=form,
-        **user_nav_context(),
+        logged_in=True,
     )

@@ -1,22 +1,53 @@
 {% extends 'base.html' %}
 
 {% block body %}
-    <form action="{{ url_for('bp_web_admin.users_create') }}" class="form" method="post">
+    <form action="{{ url_for('bp_web_admin.users_create') }}" class="form form-wide" method="post">
         {{ form.csrf_token() }}
-        <p><label for="{{ form.username.id }}">{{ form.username.label }}</label>{{ form.username() }}</p>
-        <p><label for="{{ form.password.id }}">{{ form.password.label }}</label>{{ form.password() }}</p>
-        <p><label for="{{ form.is_admin.id }}">{{ form.is_admin.label }}</label>{{ form.is_admin() }}</p>
 
-        <p>{{ form.permissions.label }}
-            <label for="{{ form.permissions.id }}">
-            <button class="btn inline p4" id="select_all">Check All</button>
-            <br>
-            </label>{{ form.permissions() }}
-        </p>
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label for="{{ form.username.id }}">{{ form.username.label }}</label>
+                {{ form.username(placeholder='Username') }}
+            </div>
+            <div class="settings_field vertical">
+                <label class="visually-hidden" for="{{ form.password.id }}">{{ form.password.label }}</label>
+                {{ form.password(placeholder='Password') }}
+            </div>
+        </div>
 
-        <p><label for="{{ form.is_active.id }}">{{ form.is_active.label }}</label>{{ form.is_active() }}</p>
-        <p><label for="{{ form.notes.id }}">{{ form.notes.label }}</label>{{ form.notes() }}</p>
-        <button class="btn mb-1" type="submit">Create</button>
+        <div class="settings_group">
+            <div class="settings_field">
+                {{ form.is_admin() }}
+                <label for="{{ form.is_admin.id }}">{{ form.is_admin.label }}</label>
+            </div>
+            <p id="admin_permissions_note" class="form-note" hidden>Admins have all permissions.</p>
+
+            <div id="permissions_group" class="settings_field">
+                <div class="form-field-header">
+                    <label for="{{ form.permissions.id }}">{{ form.permissions.label }}</label>
+                    <button class="btn icon-btn" type="button" id="select_all" title="Select all" aria-label="Select all">
+                        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m16 9-5.5 5.5L8 12"/></svg>
+                    </button>
+                </div>
+                {{ form.permissions() }}
+            </div>
+
+            <div class="settings_field">
+                {{ form.is_active() }}
+                <label for="{{ form.is_active.id }}">{{ form.is_active.label }}</label>
+            </div>
+        </div>
+
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label for="{{ form.notes.id }}">{{ form.notes.label }}</label>
+                {{ form.notes(rows=4, placeholder='Optional notes') }}
+            </div>
+        </div>
+
+        <div class="form-actions mt-1">
+            <button class="btn" type="submit">Create</button>
+        </div>
     </form>
 
     <script type="text/javascript" defer src="/static/js/admin_users.js" {{ get_integrity("admin_users.js")|safe }}></script>

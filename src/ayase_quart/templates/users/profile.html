@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <form action="{{ url_for('bp_web_auth.profile') }}" class="form form-wide" method="post">
+        {{ form.csrf_token() }}
+
+        <div class="form-meta">
+            <div class="form-meta-item"><span>Username</span><strong>{{ user.username }}</strong></div>
+            <div class="form-meta-item"><span>Created</span><strong>{{ format_datetime_minute(user.created_at) }}</strong></div>
+            <div class="form-meta-item"><span>Last Login</span><strong>{{ format_datetime_minute(user.last_login_at) }}</strong></div>
+        </div>
+
+        <div class="settings_group">
+            <div class="settings_field vertical">
+                <label class="visually-hidden" for="{{ form.password_cur.id }}">{{ form.password_cur.label }}</label>
+                {{ form.password_cur(placeholder='Current Password') }}
+            </div>
+            <div class="settings_field vertical">
+                <label class="visually-hidden" for="{{ form.password_new.id }}">{{ form.password_new.label }}</label>
+                {{ form.password_new(placeholder='New Password') }}
+            </div>
+        </div>
+
+        <div class="form-actions mt-1">
+            <button class="btn" type="submit">Update Password</button>
+        </div>
+    </form>
+{% endblock %}

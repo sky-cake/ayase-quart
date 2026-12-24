@@ -8,30 +8,30 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..db import db_m
 
 class Permissions(Enum):
-    user_create = 'user_create'
-    user_read = 'user_read'
-    user_update = 'user_update'
-    user_delete = 'user_delete'
     report_open = 'report_open'
     report_close = 'report_close'
     report_read = 'report_read'
-    report_update = 'report_update'
     report_delete = 'report_delete'
     report_save_notes = 'report_save_notes'
+
     post_show = 'post_show'
     post_hide = 'post_hide'
     post_delete = 'post_delete'
+
     media_hide = 'media_hide'
     media_show = 'media_show'
     media_delete = 'media_delete'
-    archive_stats_view = 'archive_stats_view'
-    archive_latest_view = 'archive_latest_view'
-    archive_configs_view = 'archive_configs_view'
-    messages_view = 'messages_view'
 
 
 def get_permissions_from_string(permissions: str) -> set[Permissions]:
-    return set([Permissions(p) for p in permissions.split(',')]) if permissions else set()
+    if not permissions:
+        return set()
+
+    return {
+        Permissions(p)
+        for p in permissions.split(',')
+        if p in Permissions
+    }
 
 
 async def get_all_users(include_pwd: bool=False)-> Optional[list[dict]]:
@@ -46,9 +46,13 @@ async def get_all_users(include_pwd: bool=False)-> Optional[list[dict]]:
     if not (users := await db_m.query_dict(sql)):
         return
     for user in users:
-        user['permissions'] = get_permissions_from_string(user['permissions'])
         user['is_admin'] = bool(user['is_admin'])
         user['is_active'] = bool(user['is_active'])
+        user['permissions'] = (
+            set(Permissions)
+            if user['is_admin']
+            else get_permissions_from_string(user['permissions'])
+        )
         if not include_pwd:
             user['password'] = ''
     return users
@@ -66,10 +70,15 @@ async def get_user_by_id(user_id: int) -> Optional[dict]:
     ;"""
     if not (users := await db_m.query_dict(sql, params=(user_id,))):
         return
+
     user = users[0]
-    user['permissions'] = set([Permissions(p) for p in user['permissions'].split(',')]) if user['permissions'] else set()
     user['is_admin'] = bool(user['is_admin'])
     user['is_active'] = bool(user['is_active'])
+    user['permissions'] = (
+        set(Permissions)
+        if user['is_admin']
+        else get_permissions_from_string(user['permissions'])
+    )
     return user
 
 
@@ -99,7 +108,7 @@ async def create_user_if_not_exists(username: str, password: str, is_active: boo
         raise ValueError(rows)
     user_id = rows[0]['user_id']
 
-    await set_user_permissions(user_id, permissions)
+    await set_user_permissions(user_id, set() if is_admin else permissions)
     return f'''User '{username}' created.'''
 
 
@@ -120,7 +129,7 @@ async def edit_user_password_by_username(username: str, password: str) -> str:
 
 async def set_user_permissions(user_id: int, permissions: Iterable[Permissions]):
     sql = f'delete from user_permissions where user_id = {db_m.Phg()()};'
-    await db_m.query_dict(sql, params=(user_id,), commit=False)
+    await db_m.query_dict(sql, params=(user_id,), commit=True)
 
     if not permissions:
         return
@@ -176,7 +185,7 @@ async def edit_user(user_id: int, password: str=None, is_admin: bool=False, is_a
     if not rows:
         raise ValueError("Failed to update user")
 
-    await set_user_permissions(int(rows[0]['user_id']), permissions)
+    await set_user_permissions(int(rows[0]['user_id']), set() if is_admin else permissions)
 
     return 'User updated.', 200
 
@@ -207,6 +216,17 @@ async def set_user_password(user_id: int, new_password: str):
     where user_id={phg()}
     ;"""
     params = (gen_pwd(new_password), datetime.now(), user_id,)
+    await db_m.query_dict(sql, params=params, commit=True)
+
+
+async def set_user_last_login_at(user_id: int, when: Optional[datetime]=None) -> None:
+    phg = db_m.Phg()
+    sql = f"""
+    update users
+        set last_login_at={phg()}
+    where user_id={phg()}
+    ;"""
+    params = (when or datetime.now(), user_id,)
     await db_m.query_dict(sql, params=params, commit=True)
 
 

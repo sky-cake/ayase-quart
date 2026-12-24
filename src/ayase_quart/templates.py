@@ -1,3 +1,4 @@
+from datetime import datetime
 from jinja2 import Environment, select_autoescape, PackageLoader
 from quart import get_flashed_messages, request, url_for
 from functools import cache
@@ -14,7 +15,8 @@ from .configs import (
     vanilla_search_conf,
 )
 from .configs.conf_loader import load_asset_hashes
-from .moderation.auth_web import can_web_usr_post_delete
+from .moderation.auth_web import can_web_usr, can_web_usr_post_delete, current_web_usr
+from .moderation.user import Permissions
 from .search import BEST_SEARCH_ENDPOINT
 from .utils.timestamps import ts_2_formatted
 
@@ -24,18 +26,34 @@ def get_integrity(filename: str) -> str:
         return f'integrity="{asset_hash}"'
     return ''
 
+
+def format_datetime_minute(value) -> str:
+    if not value:
+        return 'Never'
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return value
+    return f'{value:%B} {value.day}, {value.year} {value:%H:%M}'
+
+
 render_constants = dict(
     site_name=site_conf.name,
     enable_board_index_web_routes=app_conf.enable_board_index_web_routes,
     vanilla_search_enabled=vanilla_search_conf.enabled,
     index_search_enabled=index_search_conf.enabled,
     moderation_enabled=mod_conf.enabled,
+    can_web_usr=can_web_usr,
     can_web_usr_post_delete=can_web_usr_post_delete,
+    current_web_usr=current_web_usr,
+    Permissions=Permissions,
     stats_enabled=stats_conf.enabled,
     endpoint=lambda: request.endpoint,
     url_for=url_for,
     get_flashed_messages=get_flashed_messages,
     get_integrity=get_integrity,
+    format_datetime_minute=format_datetime_minute,
     format_ts=ts_2_formatted,
     board_objects=board_objects,
     board_objects_d={b['shortname']:b for b in board_objects},
@@ -75,6 +93,7 @@ template_users_view = env.get_template('users/view.html')
 template_users_edit = env.get_template('users/edit.html')
 template_users_delete = env.get_template('users/delete.html')
 template_users_create = env.get_template('users/create.html')
+template_users_profile = env.get_template('users/profile.html')
 
 template_reports_index = env.get_template('reports/index.html')
 template_reports_view = env.get_template('reports/view.html')

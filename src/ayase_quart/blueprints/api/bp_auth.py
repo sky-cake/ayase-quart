@@ -7,7 +7,7 @@ from quart_schema import validate_request, validate_response
 
 from ...configs import app_conf
 from ...moderation.auth_api import auth_api
-from ...moderation.user import is_valid_creds
+from ...moderation.user import is_valid_creds, set_user_last_login_at
 
 bp = Blueprint("bp_api_auth", __name__, url_prefix='/api/v1')
 
@@ -35,6 +35,7 @@ async def login(data: Credentials):
     if username and password:
         user = await is_valid_creds(username, password)
         if user:
+            await set_user_last_login_at(user.user_id)
             return Token(token=auth_api.dump_token(str(user.user_id)), error=None), 200
         return Token(token=None, error='Bad credentials'), 401
     return Token(token=None, error='Bad request'), 400

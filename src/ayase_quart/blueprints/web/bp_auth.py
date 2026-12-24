@@ -1,22 +1,24 @@
 from datetime import timedelta
 from functools import wraps
 
-from quart import Blueprint, current_app, flash, redirect, url_for
+from quart import Blueprint, current_app, flash, redirect, request, url_for
 from quart_auth import Action
 from quart_rate_limiter import rate_limit
 
 from ...configs import app_conf
-from ...forms import LoginForm
+from ...forms import LoginForm, ProfileForm
 from ...moderation.auth_web import (
     auth_web,
     current_web_usr,
     load_web_usr_data,
+    login_web_usr_required,
+    require_web_usr_is_active,
     web_usr_is_admin,
     web_usr_logged_in
 )
-from ...moderation.user import User, is_valid_creds
+from ...moderation.user import User, get_user_by_id, is_valid_creds, set_user_last_login_at, set_user_password
 from ...render import render_controller
-from ...templates import template_login
+from ...templates import template_login, template_users_profile
 
 
 bp = Blueprint("bp_web_auth", __name__, template_folder="templates")
@@ -69,6 +71,7 @@ async def handle_login(method: str, is_admin: bool=False, logged_in: bool=False)
         password_candidate = form.password.data
         user = await is_valid_creds(username, password_candidate)
         if user:
+            await set_user_last_login_at(user.user_id)
             auth_web.login_user(User(user.user_id, Action.WRITE_PERMANENT)) # obey configured cookie duration
             await flash("Login successful.", "success")
             return redirect(url_for('bp_web_moderation.reports_open'))
@@ -95,3 +98,32 @@ async def logout():
         auth_web.logout_user()
         await flash("Logout successful.", "success")
     return redirect(url_for('bp_web_auth.login_get'))
+
+
+@bp.get('/profile')
+@bp.post('/profile')
+@login_web_usr_required
+@load_web_usr_data
+@require_web_usr_is_active
+async def profile():
+    form: ProfileForm = await ProfileForm.create_form()
+    user = await get_user_by_id(int(current_web_usr.auth_id))
+
+    if request.method == 'POST' and (await form.validate_on_submit()):
+        if not (await is_valid_creds(user['username'], form.password_cur.data)):
+            await flash('Incorrect current password.', 'danger')
+            return redirect(url_for('bp_web_auth.profile'))
+
+        await set_user_password(user['user_id'], form.password_new.data)
+        await flash('Password updated.', 'success')
+        return redirect(url_for('bp_web_auth.profile'))
+
+    return await render_controller(
+        template_users_profile,
+        form=form,
+        user=user,
+        logged_in=True,
+        is_admin=current_web_usr.is_admin,
+        title='Profile',
+        tab_title='Profile',
+    )

@@ -12,7 +12,7 @@ from ...moderation.auth_api import (
     login_api_usr_required,
     load_api_usr_data,
     require_api_usr_is_active,
-    require_api_usr_permissions
+    require_api_usr_is_admin
 )
 from ...moderation.user import (
     Permissions,
@@ -31,7 +31,6 @@ bp = Blueprint('bp_api_admin', __name__, url_prefix='/api/v1')
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.archive_latest_view])
 async def latest():
     catalog = await get_latest_ops_as_catalog(board_shortnames)
     if catalog:
@@ -43,7 +42,6 @@ async def latest():
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.archive_configs_view])
 async def configs():
     cs = [
         'hide_post_if_reported',
@@ -59,7 +57,7 @@ async def configs():
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.user_read])
+@require_api_usr_is_admin
 async def users_index():
     users = await get_all_users()
     if users:
@@ -71,7 +69,7 @@ async def users_index():
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.user_read])
+@require_api_usr_is_admin
 async def users_view(user_id: int):
     user = await get_user_by_id(user_id)
     if user:
@@ -94,7 +92,7 @@ class UserPOST(Struct):
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.user_create])
+@require_api_usr_is_admin
 async def users_create(data: UserPOST):
     is_valid = (data.username.strip() and data.password.strip())
     if is_valid:
@@ -125,7 +123,7 @@ class UserPUT(Struct):
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.user_update])
+@require_api_usr_is_admin
 async def users_edit(data: UserPUT, user_id: int):
     user = await get_user_by_id(user_id)
     if not user:
@@ -157,7 +155,7 @@ async def users_edit(data: UserPUT, user_id: int):
 @login_api_usr_required
 @load_api_usr_data
 @require_api_usr_is_active
-@require_api_usr_permissions([Permissions.user_delete])
+@require_api_usr_is_admin
 async def users_delete(user_id: int):
     msg, code = await delete_user(user_id)
     if code < 400:

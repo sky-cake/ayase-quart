@@ -120,12 +120,16 @@ def web_usr_is_admin(func):
     return wrapper
 
 
+def can_web_usr(permission: Permissions) -> bool:
+    user = auth_web.load_user()
+    return bool(user.auth_id and user.is_active and user.has_permissions([permission]))
+
+
 def can_web_usr_post_delete() -> bool:
     if not mod_conf.enabled:
         return False
 
-    user = auth_web.load_user()
-    return bool(user.auth_id and user.is_active and user.has_permissions([Permissions.post_delete]))
+    return can_web_usr(Permissions.post_delete)
 
 
 def web_usr_can_post_delete(func):

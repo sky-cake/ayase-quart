@@ -5,7 +5,7 @@ const select_all_checkboxes = document.querySelectorAll('#select_all');
 select_all_checkboxes.forEach(uncheck_checkbox);
 
 const bulk_action_dropdown = document.getElementById('bulk_action');
-if (bulk_action_dropdown) {
+if (bulk_action_dropdown && bulk_action_dropdown.querySelector('option[value="post_hide"]')) {
     bulk_action_dropdown.value = 'post_hide';
 }
 
@@ -63,6 +63,12 @@ async function apply_bulk_action() {
     location.reload(); // reload after receiving response
 }
 
-document.getElementById('select_all').addEventListener('change', handle_select_all_change);
+const select_all = document.getElementById('select_all');
+if (select_all) {
+    select_all.addEventListener('change', handle_select_all_change);
+}
 
-document.getElementById('apply_action').addEventListener('click', apply_bulk_action);
+const apply_action = document.getElementById('apply_action');
+if (apply_action) {
+    apply_action.addEventListener('click', apply_bulk_action);
+}
