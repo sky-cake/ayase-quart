@@ -557,11 +557,13 @@ footer {
     object-fit: contain;
 }
 
-#catalog_threads .media_cont.img_broken img {
+#catalog_threads .media_cont.img_broken img,
+#catalog_threads .media_cont.img_not_archived img {
     display: none;
 }
 
-#catalog_threads .media_cont.fileThumb.img_broken {
+#catalog_threads .media_cont.fileThumb.img_broken,
+#catalog_threads .media_cont.fileThumb.img_not_archived {
     height: var(--thumb-size);
 }
 
@@ -569,7 +571,12 @@ footer {
     content: 'Visit thread';
 }
 
-.media_cont.img_broken {
+#catalog_threads .media_cont.img_not_archived::after {
+    content: 'Not archived';
+}
+
+.media_cont.img_broken,
+.media_cont.img_not_archived {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -578,16 +585,23 @@ footer {
     background-color: var(--color-input);
 }
 
-.media_cont.img_broken img {
+.media_cont.img_broken img,
+.media_cont.img_not_archived img {
     display: none;
 }
 
-.media_cont.img_broken .media-label {
+.media_cont.img_broken .media-label,
+.media_cont.img_not_archived .media-label {
     display: none;
 }
 
 .media_cont.img_broken::after {
     content: 'Not found';
+    color: var(--color-text-muted);
+}
+
+.media_cont.img_not_archived::after {
+    content: 'Not archived';
     color: var(--color-text-muted);
 }
 

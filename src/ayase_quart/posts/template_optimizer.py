@@ -3,6 +3,7 @@ from itertools import product
 
 from ..configs import archive_conf, site_conf
 from ..media import ext_is_video, get_image_full_uri, get_thumb_full_uri
+from ..media.sutra import annotate_media_availability, is_media_archived
 from ..posts.capcodes import Capcode
 from ..posts.countries import country_2_flag_code
 from ..threads import get_thread_path
@@ -20,6 +21,8 @@ post_menu_t = '<div class="post_menu"><span class="post_menu_btn"></span></div>'
 def wrap_post_t(post: dict):
     if not (post and post.get('num')): # Are there cases when post doesn't have a num?
         return post
+    if 'media_full_archived' not in post:
+        annotate_media_availability([post])
     esc_user_data(post)
     set_links(post)
     post.update(
@@ -100,6 +103,7 @@ def render_wrapped_post_t_thread(post: dict):
 
 
 def get_posts_t_thread(posts: list[dict], post_2_quotelinks: QuotelinkD):
+    annotate_media_availability(posts)
     set_posts_quotelinks(posts, post_2_quotelinks)
     return ''.join(render_wrapped_post_t_thread(p) for p in posts)
 
@@ -152,10 +156,14 @@ def get_media_t_thread(post: dict, num: int, board: str):
 
     full_src = get_image_full_uri(board, post)
     thumb_src = get_thumb_full_uri(board, post)
+    if full_src:
+        filename_t = f'<a href="{full_src}" title="{media_orig}">{escape(media_filename)}</a>'
+    else:
+        filename_t = f'<span title="{media_orig}">{escape(media_filename)}</span>'
 
     return f"""<div class="file" id="f{num}" data-media-hash="{md5h}">
         <div class="fileText" id="fT{num}">
-            <a href="{full_src}" title="{media_orig}">{escape(media_filename)}</a>
+            {filename_t}
             <span class="inblk" title="{md5h}">({spoiler}{media_metadata_t(post['media_size'], post['media_w'], post['media_h'])})</span>
         </div>
         {get_media_img_t(post, full_src=full_src, thumb_src=thumb_src)}
@@ -164,6 +172,7 @@ def get_media_t_thread(post: dict, num: int, board: str):
 ### END post_t
 
 def get_posts_t(posts: list[dict], post_2_quotelinks: QuotelinkD) -> str:
+    annotate_media_availability(posts)
     set_posts_quotelinks(posts, post_2_quotelinks)
     posts_t = ''.join(render_wrapped_post_t(wrap_post_t(p)) for p in posts)
     return posts_t
@@ -257,6 +266,10 @@ def get_media_img_t(post: dict, full_src: str=None, thumb_src: str=None, is_sear
 
     board = post['board_shortname']
 
+    if not is_media_archived(post, 'full'):
+        nuke_data_t = f' data-board="{board}" data-num="{post["num"]}"' if nuke_btn else ''
+        return f'<div class="media_cont fileThumb img_not_archived"{nuke_data_t}>{nuke_btn or ""}</div>'
+
     if thumb_src is None:
         thumb_src = get_thumb_full_uri(board, post)
 
@@ -304,11 +317,15 @@ def get_media_t(post: dict):
 
     full_src = get_image_full_uri(board, post)
     thumb_src = get_thumb_full_uri(board, post)
+    if full_src:
+        filename_t = f'<a href="{full_src}" title="{media_orig}">{escape(media_filename)}</a>'
+    else:
+        filename_t = f'<span title="{media_orig}">{escape(media_filename)}</span>'
 
     return f"""
 	<div class="file" id="f{num}" data-media-hash="{md5h}">
         <div class="fileText" id="fT{num}">
-            <a href="{full_src}" title="{media_orig}">{escape(media_filename)}</a>
+            {filename_t}
             <span class="inblk" title="{md5h}">({spoiler}{media_metadata_t(post['media_size'], post['media_w'], post['media_h'])})</span>
         </div>
         {get_media_img_t(post, full_src=full_src, thumb_src=thumb_src)}

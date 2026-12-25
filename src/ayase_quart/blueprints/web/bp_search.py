@@ -7,6 +7,7 @@ from wtforms import SelectChoice
 
 from ...configs import app_conf, index_search_conf, search_plugins_conf, site_conf, vanilla_search_conf
 from ...forms import REL_DATE_PRESETS, SearchFormFTS, SearchForm, SearchFormSQL
+from ...media.sutra import annotate_media_availability
 from ...moderation import fc
 from ...posts.comments import html_comment
 from ...posts.template_optimizer import (
@@ -53,6 +54,7 @@ class SearchHandler:
         raise NotImplementedError
 
     def get_posts_t(self, posts: list[dict]):
+        annotate_media_availability(posts)
         posts_t = []
         if not self.is_gallery_mode:
             for post in posts:

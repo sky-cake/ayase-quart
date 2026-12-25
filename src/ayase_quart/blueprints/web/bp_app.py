@@ -12,6 +12,7 @@ from ...asagi_converter import (
 )
 from ...boards import get_title
 from ...configs import app_conf
+from ...media.sutra import annotate_media_availability
 from ...moderation import fc
 from ...moderation.auth_web import (
      load_web_usr_data,
@@ -110,10 +111,11 @@ async def v_catalog(board: str, is_admin: bool, logged_in: bool, can_post_delete
     p.check('paginate')
 
     csrf_input = get_csrf_input() if can_post_delete else None
+    ops = [op for batch in catalog for op in batch['threads']]
+    annotate_media_availability(ops)
     threads = ''.join(
         render_catalog_card(wrap_post_t(op), show_nuke_btn=can_post_delete, csrf_input=csrf_input)
-        for batch in catalog
-        for op in batch['threads']
+        for op in ops
     )
     render = template_catalog.render(
         threads=threads,
@@ -151,10 +153,11 @@ async def v_catalog_page(board: str, page_num: int, is_admin: bool, logged_in: b
     p.check('paginate')
 
     csrf_input = get_csrf_input() if can_post_delete else None
+    ops = [op for batch in catalog for op in batch['threads']]
+    annotate_media_availability(ops)
     threads = ''.join(
         render_catalog_card(wrap_post_t(op), show_nuke_btn=can_post_delete, csrf_input=csrf_input)
-        for batch in catalog
-        for op in batch['threads']
+        for op in ops
     )
     render = template_catalog.render(
         threads=threads,

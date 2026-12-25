@@ -158,6 +158,7 @@ class MediaConfig(BaseConfig):
     thumb_uri: str = ''
     serve_outside_static: bool = False
     media_root_path: str = ''
+    scanner_db_path: str = ''
     valid_extensions: tuple[str, ...] = ('jpg', 'jpeg', 'png', 'gif', 'webm', 'mp4')
     serve_all_board_media: bool = False
     boards_with_image: list[str] | str = field(default_factory=list)
@@ -196,6 +197,9 @@ class MediaConfig(BaseConfig):
             print(f'Archived media will not be served because media_root_path={self.media_root_path!r}')
         elif not osp.isdir(self.media_root_path):
             raise ValueError(self.media_root_path)
+
+        if self.scanner_db_path and not osp.isfile(self.scanner_db_path):
+            raise ValueError(self.scanner_db_path)
 
 
 class VanillaSearchConfig(BaseConfig):

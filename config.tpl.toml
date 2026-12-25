@@ -88,6 +88,12 @@ max_size = 50
 # 'sutra'           = /<media_root_path>/[img|thb]/media_hash[0]/media_hash[1]/media_hash
 media_fp = 'asagi' # 'asagi' 'sutra'
 
+# Path to the Ritual Sutra scanner SQLite database.
+# When media_fp = 'sutra' and this is set, Ayase Quart checks the database before
+# rendering media links, so missing files are shown as "Not archived" and are not
+# requested by the browser or included in the media viewer.
+scanner_db_path = ''
+
 # `endpoint` serves content from your filesystem at the endpoint /<endpoint>/<board>/[image|thumb]/...
 endpoint = '/srv/media'
 

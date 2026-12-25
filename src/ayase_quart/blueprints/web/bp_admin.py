@@ -4,6 +4,7 @@ from html import escape
 from ...asagi_converter import get_latest_ops_as_catalog
 from ...boards import board_shortnames
 from ...forms import APIKeyCreateForm, APIKeyEditForm, UserCreateForm, UserEditForm, CSRFForm
+from ...media.sutra import annotate_media_availability
 from ...moderation.api_key import (
     create_api_key,
     delete_api_key,
@@ -61,10 +62,11 @@ bp = Blueprint('bp_web_admin', __name__)
 async def latest(is_admin: bool, can_post_delete: bool):
     catalog = await get_latest_ops_as_catalog(board_shortnames)
     csrf_input = get_csrf_input() if can_post_delete else None
+    ops = [op for batch in catalog for op in batch['threads']]
+    annotate_media_availability(ops)
     threads = ''.join(
         render_catalog_card(wrap_post_t(op), show_nuke_btn=can_post_delete, csrf_input=csrf_input)
-        for batch in catalog
-        for op in batch['threads']
+        for op in ops
     )
     return await render_controller(
         template_catalog,

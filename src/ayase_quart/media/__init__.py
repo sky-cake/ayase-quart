@@ -2,6 +2,7 @@ from functools import cache
 from urllib.parse import quote_plus
 
 from .filesystem import get_media_splits, MediaType
+from .sutra import is_media_archived
 from ..configs import media_conf
 from ..search import BEST_SEARCH_ENDPOINT
 
@@ -41,6 +42,9 @@ def get_image_full_uri(board: str, post: dict) -> str:
     if not board_has_image(board):
         return ''
 
+    if not is_media_archived(post, 'full'):
+        return ''
+
     if not (media_splits := get_media_splits(post, MediaType.full_media)):
         return ''
 
@@ -49,6 +53,9 @@ def get_image_full_uri(board: str, post: dict) -> str:
 
 def get_thumb_full_uri(board: str, post: dict) -> str:
     if not board_has_thumb(board):
+        return ''
+
+    if not is_media_archived(post, 'thumb'):
         return ''
 
     if not (media_splits := get_media_splits(post, MediaType.thumbnail)):
