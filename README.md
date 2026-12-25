@@ -114,9 +114,9 @@ Only LNX 0.9.0 is supported. 0.10.0 is not a completed version of LNX.
 ### LNX auth
 
 - LNX auth is enabled by starting LNX with a super-user key
-  - in `index_search/lnx/docker-compose.yml` this is passed via `command: ["--super-user-key", "change-me-lnx-key"]`
+  - in `index_search/lnx/docker-compose.yml` this is passed as `--super-user-key` using `LNX_SUPER_USER_KEY` from `index_search/lnx/.env`
   - LNX 0.9.0 itself reads `SUPER_USER_KEY` or `--super-user-key`
-  - The `AUTHORIZATION_KEY` env var is not used by LNX 0.9.0
+  - the `AUTHORIZATION_KEY` env var is not used by LNX 0.9.0
 - When enabled, every LNX request needs an `Authorization: <key>` header.
 - Set the same value in `[index_search] headers` in `config.toml` so AQ sends it.
 - Check auth with `curl -H "Authorization: <key>" http://localhost:8000/indexes/posts/stats`
@@ -125,7 +125,7 @@ Only LNX 0.9.0 is supported. 0.10.0 is not a completed version of LNX.
 
 To change the LNX secret on an existing setup without re-indexing,
 
-1. Change the key in `command` in `index_search/lnx/docker-compose.yml`.
+1. Set the new `LNX_SUPER_USER_KEY` in `index_search/lnx/.env`
 1. Set the same value in the `[index_search] headers Authorization` field in `config.toml`.
 1. From `index_search/lnx/`, recreate the container with `docker compose up -d --force-recreate`.
    - You might need to run `lnx_start.sh` to drop the cache, see below.
