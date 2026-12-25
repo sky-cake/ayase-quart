@@ -20,7 +20,7 @@ Ayase Quart (AQ) is an interface for 4chan and Vichan archives using the Asagi d
   - Web, API, CLI support.
 
 AQ supports MySQL and SQLite, so it's compatible with archive downloaders,
-  - [Ritual (SQLite)](https://github.com/sky-cake/Ritual)
+  - [Ritual (SQLite/MySQL)](https://github.com/sky-cake/Ritual)
   - [Neofuuka (MySQL)](https://github.com/bibanon/neofuuka-scraper)
   - [Neofuuka Plus Filters (MySQL)](https://github.com/sky-cake/neofuuka-scraper-plus-filters)
   - [Hayden (MySQL)](https://github.com/bbepis/Hayden)
