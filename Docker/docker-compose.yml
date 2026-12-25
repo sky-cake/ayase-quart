@@ -24,9 +24,19 @@ services:
       AQ_WORKERS: ${AQ_WORKERS:-3}
       PYTHONUNBUFFERED: "1"
     volumes:
-      # Config files live in Docker/ and are mounted read-only.
-      - ./config.toml:/app/config.toml:ro
-      - ./boards.toml:/app/boards.toml:ro
+      # Config files live in Docker/ and are mounted read-only. Select which ones via AQ_CONFIG_FILE / AQ_BOARDS_FILE in .env. create_host_path: false makes Compose fail instead of creating a directory when a file is missing.
+      - type: bind
+        source: ./${AQ_CONFIG_FILE:-config.toml}
+        target: /app/config.toml
+        read_only: true
+        bind:
+          create_host_path: false # missing config files fail instead of creating directories
+      - type: bind
+        source: ./${AQ_BOARDS_FILE:-boards.toml}
+        target: /app/boards.toml
+        read_only: true
+        bind:
+          create_host_path: false # missing config files fail instead of creating directories
 
       # /db: sqlite archive db, read/write for locks and journals
       - ${AQ_DB_DIR:-./data/db}:/db
@@ -57,9 +67,9 @@ services:
     command: ["--super-user-key", "${LNX_SUPER_USER_KEY:-change-me-lnx-key}"]
     environment:
       LOG_LEVEL: ${LNX_LOG_LEVEL:-info}
-      # LNX 0.9.0 reads SUPER_USER_KEY; AUTHORIZATION_KEY is also set for compatibility.
+      # LNX 0.9.0 reads SUPER_USER_KEY
+      # AQ's config Authorization header must match this key
       SUPER_USER_KEY: ${LNX_SUPER_USER_KEY:-change-me-lnx-key}
-      AUTHORIZATION_KEY: ${LNX_SUPER_USER_KEY:-change-me-lnx-key}
     ports:
       # Bound to localhost only. AQ reaches LNX over the compose network at http://lnx:8000.
       - "127.0.0.1:${LNX_PORT:-8000}:8000"

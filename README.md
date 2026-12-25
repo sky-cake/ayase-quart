@@ -56,7 +56,7 @@ Assuming you have a data source set up, you can:
     - You may want to add `ExecStartPre=/mnt/aq/venv/bin/ayaseq prep hashjs` to your systemd service to automate this step.
 1. `python -m ayase_quart.main` to test things out. For a production webserver, see [below](#webservers).
 1. Visit `http(s)://<IP_ADDRESS>:<PORT>`. The default is [http://127.0.0.1:9001](http://127.0.0.1:9001).
-1. [Optional] [Set up lnx](#lnx-setup) for the fastest search experience.
+1. [Optional] [Set up lnx](#lnx) for the fastest search experience.
 1. [Optional] Submit pull requests with fixes and new features!
 
 
@@ -105,11 +105,34 @@ I'm aware of some other methods to address this (ATTACH DATABASE, multiple-query
 Docker Compose can run Ayase Quart and LNX together. See the docs [here](Docker/README.md).
 
 
-## LNX Setup
+## LNX
 
 We have integrated https://github.com/lnx-search/lnx into AQ for Full-Text-Search.
 
 Only LNX 0.9.0 is supported. 0.10.0 is not a completed version of LNX.
+
+### LNX auth
+
+- LNX auth is enabled by starting LNX with a super-user key
+  - in `index_search/lnx/docker-compose.yml` this is passed via `command: ["--super-user-key", "change-me-lnx-key"]`
+  - LNX 0.9.0 itself reads `SUPER_USER_KEY` or `--super-user-key`
+  - The `AUTHORIZATION_KEY` env var is not used by LNX 0.9.0
+- When enabled, every LNX request needs an `Authorization: <key>` header.
+- Set the same value in `[index_search] headers` in `config.toml` so AQ sends it.
+- Check auth with `curl -H "Authorization: <key>" http://localhost:8000/indexes/posts/stats`
+- Without the header, LNX rejects the request.
+- If LNX is started without a super-user key, it runs unauthenticated and ignores the auth header.
+
+To change the LNX secret on an existing setup without re-indexing,
+
+1. Change the key in `command` in `index_search/lnx/docker-compose.yml`.
+1. Set the same value in the `[index_search] headers Authorization` field in `config.toml`.
+1. From `index_search/lnx/`, recreate the container with `docker compose up -d --force-recreate`.
+   - You might need to run `lnx_start.sh` to drop the cache, see below.
+1. Confirm the old/no key is rejected by just `curl -i http://localhost:8000/indexes/posts/stats`.
+1. Confirm the new key works with `curl -H "Authorization: <new-key>" http://localhost:8000/indexes/posts/stats`. It should return `{"status":200,...}`.
+
+### Lnx Setup
 
 Terminal A
 
@@ -117,7 +140,8 @@ Terminal A
 1. Review the configs in the file `~/ayase-quart/index_search/lnx/docker-compose.yml`
 1. Spin up LNX container with `sudo docker-compose up`
    - Later, you can run `sudo docker-compose up -d`, but first we need to confirm it's being populated with data
-1. Check if it's up with `curl http://localhost:8000/indexes/posts/stats`. You should get `{"status":200,...}`.
+1. Check if it's up with `curl -H "Authorization: <key>" http://localhost:8000/indexes/posts/stats`
+   - You should get `{"status":200,...}`.
 
 Terminal B
 
@@ -155,7 +179,7 @@ And here is a script to feed LNX new archive posts,
 # sudo nano /usr/local/bin/lnx_incr.sh
 #!/bin/bash
 
-if curl http://localhost:8000/indexes/posts/stats | grep -q '"status":200'; then
+if curl -H "Authorization: ${LNX_SUPER_USER_KEY:-change-me-lnx-key}" http://localhost:8000/indexes/posts/stats | grep -q '"status":200'; then
     cd /mnt/aq && source ./venv/bin/activate && python3.13 -m src.ayase_quart.search load --incr ck g jp
 fi
 ```

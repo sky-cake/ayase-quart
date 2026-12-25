@@ -31,7 +31,7 @@ The `.env` options include:
 - `AQ_BIND` and `AQ_PORT`: host binding and port (the container always listens on `9001`).
 - `AQ_WORKERS`: number of server workers.
 - `AQ_SERVER`: `hypercorn` or `gunicorn`. This is also a build arg, so rebuild after changing it.
-- `LNX_PORT` and `LNX_SUPER_USER_KEY`: LNX admin port on `127.0.0.1` and shared auth key.
+- `LNX_PORT` and `LNX_SUPER_USER_KEY`
 
 In `config.toml`, paths are container paths. If your db is `/media/ritual.db` on the host, set `AQ_DB_DIR=/media` and `database = '/db/ritual.db'`. If media is already served from another URL, set `serve_outside_static = false` and `media_root_path = ''` and point `image_uri`/`thumb_uri` at that URL.
 

@@ -4,8 +4,8 @@ services:
     # image: chillfish8/lnx:latest
     network_mode: 'host'
     stdin_open: true
+    command: ["--super-user-key", "change-me-lnx-key"]
     environment:
-      - AUTHORIZATION_KEY=hello
       - LOG_LEVEL=info
     volumes:
       - "./data:/index"
