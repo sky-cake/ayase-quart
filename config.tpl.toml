@@ -1,15 +1,25 @@
 [app]
 testing = false
-secret = 'DEFAULT_CHANGE_ME' # python -c "import secrets as s; print(s.token_hex(24))"
+
+# python -c "import secrets as s; print(s.token_hex(24))"
+secret = 'DEFAULT_CHANGE_ME'
+
 validate_boards_db = true
+
 autoreload = false
-api = false # serve catalog.json, thread.json, index.json ?
-enable_board_index_web_routes = true # serve /<string:board>[/page/<int:page_num>] web pages?
-url = 'http://127.0.0.1:9001' # 'http://127.0.0.1:9001' 'https://192.168.1.100' 'https://ayasequart.com' # everything before the paths/querystrings in your url
-port = 9001
+
+# serve catalog.json, thread.json, index.json ?
+api = false
+
+# serve /<string:board>[/page/<int:page_num>] web pages?
+enable_board_index_web_routes = true
+
+# 'http://127.0.0.1:9001' 'https://192.168.1.100' 'https://ayasequart.com' # everything before the paths/querystrings in your url
+url = 'http://127.0.0.1:9001'
+port = 9001 # quart dev server
+
 # ssl_key = 'key.pem'
 # ssl_cert = 'cert.pem'
-
 
 proxy_trusted_hops = 0
 
@@ -17,7 +27,6 @@ proxy_trusted_hops = 0
 # all rates are currently hard coded
 # adding configs for each endpoint would be an appreciated contribution
 rate_limiter = true
-
 
 # tells web crawlers if they can crawl your site or not, when they ask
 allow_robots = false # robots.txt

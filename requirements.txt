@@ -4,7 +4,7 @@ Hypercorn>=0.18.0
 
 ## or
 
-# gunicorn>=26.0.0
+# gunicorn>=27.0.1
 # uvloop
 
 ## Note: >=25.2.0 and <26.0.0 do not work # https://github.com/benoitc/gunicorn/issues/3576

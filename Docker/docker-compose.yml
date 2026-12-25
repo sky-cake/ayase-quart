@@ -1,0 +1,71 @@
+# `cd Docker && docker compose up -d --build`
+
+# Note:
+# - Relative paths below are relative to this Docker/ directory
+# - Host paths are configured in Docker/.env (copy .env.example to .env)
+# - Paths inside config.toml are container paths: /db, /data, and /media
+
+services:
+  aq:
+    build:
+      # Build context is the repo root, one level above Docker/
+      context: ..
+      dockerfile: Docker/Dockerfile
+      args:
+        AQ_SERVER: ${AQ_SERVER:-hypercorn}
+    image: ayase-quart:local
+    restart: unless-stopped
+    ports:
+      - "${AQ_BIND:-0.0.0.0}:${AQ_PORT:-9001}:9001"
+    environment:
+      AQ_C: /app/config.toml
+      AQ_B: /app/boards.toml
+      AQ_SERVER: ${AQ_SERVER:-hypercorn}
+      AQ_WORKERS: ${AQ_WORKERS:-3}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      # Config files live in Docker/ and are mounted read-only.
+      - ./config.toml:/app/config.toml:ro
+      - ./boards.toml:/app/boards.toml:ro
+
+      # /db: sqlite archive db, read/write for locks and journals
+      - ${AQ_DB_DIR:-./data/db}:/db
+
+      # /data: moderation.db and hidden media, read/write
+      - ${AQ_STATE_DIR:-./data/state}:/data
+
+      # /media: archived images/thumbs, read/write so moderation can hide/delete files
+      - ${AQ_MEDIA_DIR:-./data/media}:/media
+
+    # Lets the container reach a database running on this Docker host via
+    # host.docker.internal (useful for MySQL/PostgreSQL).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - lnx
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9001/about', timeout=5).read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  lnx:
+    image: chillfish8/lnx:0.9.0
+    restart: unless-stopped
+    # Pass explicitly so auth is enabled even if the image ignores the env vars.
+    command: ["--super-user-key", "${LNX_SUPER_USER_KEY:-change-me-lnx-key}"]
+    environment:
+      LOG_LEVEL: ${LNX_LOG_LEVEL:-info}
+      # LNX 0.9.0 reads SUPER_USER_KEY; AUTHORIZATION_KEY is also set for compatibility.
+      SUPER_USER_KEY: ${LNX_SUPER_USER_KEY:-change-me-lnx-key}
+      AUTHORIZATION_KEY: ${LNX_SUPER_USER_KEY:-change-me-lnx-key}
+    ports:
+      # Bound to localhost only. AQ reaches LNX over the compose network at http://lnx:8000.
+      - "127.0.0.1:${LNX_PORT:-8000}:8000"
+    volumes:
+      # Named volume keeps the LNX index across `docker compose down` / restarts.
+      - lnx_index:/index
+
+volumes:
+  lnx_index:

@@ -1,0 +1,223 @@
+# cp config.docker.tpl.toml config.toml
+# edit config.toml
+
+# - paths in this file are paths INSIDE the containers
+# - host directories are mapped in .env
+#     - AQ_DB_DIR    : /db    # ritual's sqlite db
+#     - AQ_STATE_DIR : /data  # moderation.db, hidden media
+#     - AQ_MEDIA_DIR : /media # archived images/thumbs
+
+
+[app]
+testing = false
+
+# python -c "import secrets as s; print(s.token_hex(24))"
+secret = 'DEFAULT_CHANGE_ME'
+
+validate_boards_db = true
+
+autoreload = false
+
+# serve catalog.json, thread.json, index.json ?
+api = false
+
+# serve /<string:board>[/page/<int:page_num>] web pages?
+enable_board_index_web_routes = true
+
+# 'http://127.0.0.1:9001' 'https://192.168.1.100' 'https://ayasequart.com' # everything before the paths/querystrings in your url
+url = 'http://127.0.0.1:9001'
+port = 9001 # quart dev server
+
+# ssl_key = 'key.pem'
+# ssl_cert = 'cert.pem'
+
+proxy_trusted_hops = 0
+
+# rate limit endpoints?
+# all rates are currently hard coded
+# adding configs for each endpoint would be an appreciated contribution
+rate_limiter = true
+
+# tells web crawlers if they can crawl your site or not, when they ask
+allow_robots = false # robots.txt
+
+# you can change this to increase your security
+login_endpoint = '/login'
+
+
+[site]
+name = 'Ayase Quart'
+site_email = ''
+anonymous_username = 'Anonymous'
+
+
+[archive]
+canonical_name = '4chan' # '4chan', 'Lainchan', 'Holotower'
+canonical_host = 'https://boards.4chan.org'
+comments_preescaped = false # false (4chan), true (vichan|lainchan|holotower)
+
+# catalog_path = '/catalog'             # follows /{board}
+# thread_path = '/thread/{thread}.html' # follows /{board}
+# post_path = '#p{num}'                 # follows thread_path
+
+
+[stats]
+enabled = true # true/false - allow endpoints for users to view [(posts / YYYY-MM) / board]
+
+
+[db]
+db_type = 'sqlite' # mysql, sqlite, postgresql
+echo = false # if true, print rendered sql statements to console
+
+[db.mysql] # follow pymysql/aiomysql connection keys
+host = 'host.docker.internal' # use 'host.docker.internal' for this Docker host, or LAN IP for another computer
+port = 3306
+# unix_socket = '/var/run/mysqld/mysqld.sock'
+db = 'asagi'
+user = 'asagi'
+password = 'asagi'
+minsize = 1
+maxsize = 50
+
+[db.sqlite] # follow aiosqlite connection keys
+database = '/db/ritual.db' # host path is AQ_DB_DIR/ritual.db
+
+
+[db.postgresql] # follow aiosqlite connection keys
+host = 'host.docker.internal' # also used for unix domain socket; use LAN IP for another computer
+port = 5432
+user = 'asagi'
+password = 'asagi'
+database = 'asagi'
+min_size = 1
+max_size = 50
+
+
+[media]
+# 'asagi' (default) = /<media_root_path>/<board_shortname>/[image|thumb]/media_orig[:4]/media_orig[4:6]/media_orig
+# 'sutra'           = /<media_root_path>/[img|thb]/media_hash[0]/media_hash[1]/media_hash
+media_fp = 'asagi' # 'asagi' 'sutra'
+
+# `endpoint` serves content from your filesystem at the endpoint /<endpoint>/<board>/[image|thumb]/...
+endpoint = '/srv/media'
+
+# if your goal is to serve content from '/srv/media/<board>/image' set this to '/srv/media'
+# then declare the two routes like below
+# image_uri = "/<endpoint>/{board}/image" # e.g. "/srv/media/{board}/image"
+# thumb_uri = "/<endpoint>/{board}/thumb" # e.g. "/srv/media/{board}/thumb"
+
+# set image_uri or thumb_uri to '' if you don't want any boards to serve image, or thumb media, respectively
+image_uri = '/srv/media/{board}/image' # must contain {board} if media_fp = asagi
+thumb_uri = '/srv/media/{board}/thumb' # must contain {board} if media_fp = asagi
+
+
+# if you your goal is to serve media from another url, use this
+# image_uri = 'http://192.168.1.16:9003/srv/{board}/image' # must contain {board} if media_fp = asagi
+# thumb_uri = 'http://192.168.1.16:9003/srv/{board}/thumb' # must contain {board} if media_fp = asagi
+
+
+# Below are optional settings for serving media outside the quart app's static path
+#       i.e. outside of '/path/to/ayase_quart/src/static'
+
+serve_outside_static = true # true, false
+
+# `media_root_path` is the full path to the root media directory on your server
+#       i.e. if you have images like '/mnt/dl/<board>/image' set this to '/mnt/dl'
+# if left empty, <img> nodes will have no src
+media_root_path = '/media' # host path is AQ_MEDIA_DIR
+
+# only serve files with these extension from outside the static path
+valid_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webm', 'mp4']
+
+
+# serve image and thumb media for all boards?
+# true = ignore the whitelists below
+serve_all_board_media = true
+# note: set image_uri to '' to not serve the images
+# note: set thumb_uri to '' to not serve the thumbs
+
+boards_with_image = '' # comma separated list of board shortnames like '' or 'a,o'
+boards_with_thumb = '' # comma separated list of board shortnames like '' or 'g,ck,o'
+
+# by default, Quart will serve media files by reading them into memory
+# you can avoid that with nginx's sendfile()
+# https://nginx.org/en/docs/http/ngx_http_core_module.html#internal
+use_nginx_sendfile = false
+nginx_x_accel_redirect_path = '' # e.g. '/x_accel_redirect1'
+# Put this in your nginx server block,
+#    location /x_accel_redirect1/ { # start and ends with /
+#        internal;
+#        alias /; # root media directory, start and ends with /
+#        sendfile on;
+#        sendfile_max_chunk 1m; # set this and other configs you do/dont want
+#        tcp_nopush on;
+#    }
+
+
+[vanilla_search]
+enabled = true
+hits_per_page = 50
+max_hits = 1_000
+multi_board_search = false # allow searching multiple boards at once?
+
+
+[index_search]
+enabled = true
+hits_per_page = 50
+max_hits = 1_000
+provider = 'lnx' # 'lnx'
+host = 'http://lnx:8000' # inside Docker Compose this is the lnx service name; use a LAN IP like '192.168.1.122' otherwise
+headers = { content-type = 'application/json', Authorization = 'change-me-lnx-key' } # Authorization must match LNX_SUPER_USER_KEY in .env
+multi_board_search = true # allow searching multiple boards at once?
+
+[index_search.lnx]
+max_concurrency = 4 # default 4, good range = 4-16, keep low for larger datasets to prevent io & lock contention, otherwise higher to scale requests/s
+reader_threads = 8 # vcpus, default 4
+writer_threads = 8 # vcpus, default 4
+writer_buffer = 268_435_456 # bytes before mandatory block compaction & disk flush, plan for extra overhead, default 268_435_456 (256MB)
+
+[search_plugins]
+enabled = false # if true, load search plugins from the plugins directory
+
+
+[moderation]
+enabled = true # true, false
+api = false # true, false
+
+admin_user = 'admin'
+admin_password = 'admin'
+
+
+hide_post_if_reported = true # true, false
+
+# if a post is reported N times from different IPs, then hide it
+# 'hide_post_if_reported' takes precedence
+n_reports_then_hide = 1
+
+
+hide_upstream_deleted_posts = true # hide upstream staff deleted posts in archive
+remove_replies_to_hidden_op = true # true, false # If remove_op_replies is true, then replies to hidden OPs are also hidden
+
+filter_cache_type = 'sqlite' # 'sqlite'
+
+regex_filter = '' # never serve posts matching this regex pattern e.g. 'gentoo|based'
+path_to_regex_so = '' # download from https://github.com/asg017/sqlite-regex/releases
+
+# path where hidden images should go
+# if empty, images can still be served if their URLs are known
+hidden_images_path = '/data/hidden' # e.g. '/home/garbage/disposal'
+
+[moderation.sqlite]
+database = '/data/moderation.db' # path to the moderation database
+
+[moderation.auth]
+cookie_samesite='Strict'
+cookie_secure=false # set this to true when you are using https / are in production
+cookie_http_only=true # js does not need to access auth cookies
+cookie_name='aq'
+
+cookie_salt='web salt'
+bearer_salt='api salt'
+
+cookie_duration=604_800 # one week
+bearer_duration=604_800 # one week

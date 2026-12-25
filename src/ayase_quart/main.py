@@ -1,6 +1,5 @@
 import traceback
 
-from hypercorn.middleware import ProxyFixMiddleware
 from quart import current_app, jsonify
 from quart_rate_limiter import RateLimiter
 from quart_schema import RequestSchemaValidationError
@@ -92,6 +91,7 @@ def create_app():
         app.register_error_handler(RequestSchemaValidationError, api_validation_exception)
 
     if app_conf.proxy_trusted_hops:
+        from hypercorn.middleware import ProxyFixMiddleware
         app = ProxyFixMiddleware(app, mode="legacy", trusted_hops=1).app
 
     return app

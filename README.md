@@ -68,7 +68,7 @@ Use Hypercorn, Gunicorn, or another ASGI webserver in production. Here are some 
     - `venv/bin/hypercorn --config hypercorn.toml src/ayase_quart.main:app`
     - `hypercorn -w 2 -b 127.0.0.1:9001 ayase_quart.main:app`
 - [Gunicorn](https://gunicorn.org/reference/settings/)
-    - `venv/bin/python -m gunicorn main:app --pythonpath src --bind 127.0.0.1:9001 --worker-class asgi --asgi-loop uvloop --workers 2`
+    - `venv/bin/gunicorn ayase_quart.main:app --pythonpath src --bind 127.0.0.1:9001 --worker-class asgi --asgi-loop uvloop --workers 2`
 
 
 ## Database Operations
@@ -99,9 +99,10 @@ Because plugin search is uncoupled from our native search (AQ's sql or fts searc
 
 I'm aware of some other methods to address this (ATTACH DATABASE, multiple-query per-page fill-up), but they seem impractical.
 
+
 ## Set Up with Docker
 
-Not currently available. Feel free to help out with this!
+Docker Compose can run Ayase Quart and LNX together. See the docs [here](Docker/README.md).
 
 
 ## LNX Setup

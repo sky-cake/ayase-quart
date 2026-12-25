@@ -45,7 +45,8 @@ def prep_cli(args: Namespace) -> None:
             import json
             js_dir = make_path('..', 'static', 'js')
             integrities = collect_js_integrities(js_dir)
-            with open(make_path('./asset_hashes.json'), 'w') as f:
+            # conf_loader.load_asset_hashes() reads ./asset_hashes.json from the working directory
+            with open('./asset_hashes.json', 'w') as f:
                 json.dump(integrities, f, indent=4)
         case 'boards':
             from ..boards import validate_boards_in_db

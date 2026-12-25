@@ -1,0 +1,43 @@
+# VCS / editor
+.git
+.gitignore
+.vscode
+.idea
+
+# Python virtualenvs and caches
+venv
+.venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+*.egg-info
+
+# Local data, databases, and secrets (never send these to the Docker build)
+data
+__hidden_posts
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.dump
+notes
+preview
+dev
+tests
+*.log
+*.pem
+.env
+
+# Local configs are bind-mounted at runtime, not baked into the image
+config.toml
+boards.toml
+hypercorn.toml
+asset_hashes.json
+Docker/config.toml
+Docker/boards.toml
+Docker/.env
+Docker/data
+
+# LNX standalone index data / search-engine experiments
+index_search/lnx/data
