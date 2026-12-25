@@ -81,12 +81,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 2.5em;
     color: var(--color-text-secondary);
     background: var(--color-panel);
     border: none;
     cursor: pointer;
     z-index: 1104;
+}
+
+#viewer_prev::before,
+#viewer_next::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+}
+
+#viewer_prev::before {
+    transform: translateX(2px) rotate(135deg);
+}
+
+#viewer_next::before {
+    transform: translateX(-2px) rotate(-45deg);
 }
 
 #viewer_prev {
@@ -149,7 +165,6 @@ body.viewer_locked {
         transform: none;
         height: 4em;
         width: calc(50% - 2px);
-        font-size: 2em;
     }
 
     #viewer_prev {

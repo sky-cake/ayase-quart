@@ -57,13 +57,11 @@ function viewer_ensure() {
 	const prev_btn = document.createElement('button');
 	prev_btn.type = 'button';
 	prev_btn.id = 'viewer_prev';
-	prev_btn.textContent = '‹';
 	prev_btn.title = 'Previous';
 
 	const next_btn = document.createElement('button');
 	next_btn.type = 'button';
 	next_btn.id = 'viewer_next';
-	next_btn.textContent = '›';
 	next_btn.title = 'Next';
 
 	const left_zone = document.createElement('div');
