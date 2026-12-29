@@ -176,7 +176,7 @@ root_cmds = [
         ]),
         Command('load', 'load posts into search index', [
             Command('full', 'load all posts for selected boards', post_args=[board_arg]),
-            Command('incr', 'load posts not indexed yet for selected board',
+            Command('incr', 'index new posts and refresh reply links in their threads',
                 pre_args=[cron_flag],
                 post_args=[board_arg],
             ),

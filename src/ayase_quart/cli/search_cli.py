@@ -1,13 +1,20 @@
 import asyncio
 from argparse import Namespace
 
+from ..db import db_q
+
+# Keep search imports at module scope
+# with validate_boards_db enabled, the first import of boards calls asyncio.run()
+# which could cause a runtime error due to nested event loops
+from ..search.loader import incremental_index_single_thread, load_full
+from ..search.providers import get_index_search_provider
+
 from .lite_utils import get_confirm
 
 async def search_index_cli(args: Namespace) -> None:
     cmd: str = args.cmd_2
     if not get_confirm(f'{cmd.title()} search index?'):
         return
-    from ..search.providers import get_index_search_provider
     sp = get_index_search_provider()
     match cmd:
         case 'delete':
@@ -25,28 +32,20 @@ async def search_index_cli(args: Namespace) -> None:
     await sp.close()
 
 async def search_load_cli(args: Namespace) -> None:
-    from ..search.loader import load_full, incremental_index_single_thread
     boards = args.boards
     match args.cmd_2:
         case 'full': await load_full(boards)
         case 'incr':
-            from ..search import get_index_search_provider
-            from ..db import db_q
             cron = args.cron
             sp = get_index_search_provider()
-            while True:
-                try:
+            try:
+                while True:
                     await incremental_index_single_thread(sp, boards)
                     if not cron:
                         break
                     await asyncio.sleep(cron)
-                except asyncio.CancelledError:
-                    break
-                except Exception as e:
-                    print(e) # TODO: logger
-                    break # break or 'continue'?
-            await sp.close()
-            await db_q.close_db_pool()
+            finally:
+                await asyncio.gather(sp.close(), db_q.close_db_pool())
 
 async def search_cli(args: Namespace) -> None:
     match args.cmd_1:
