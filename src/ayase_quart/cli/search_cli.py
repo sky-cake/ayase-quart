@@ -44,6 +44,8 @@ async def search_load_cli(args: Namespace) -> None:
                     if not cron:
                         break
                     await asyncio.sleep(cron)
+            except Exception as e:
+                print(e)
             finally:
                 await asyncio.gather(sp.close(), db_q.close_db_pool())
 
