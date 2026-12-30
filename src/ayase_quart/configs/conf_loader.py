@@ -3,9 +3,11 @@ import tomllib
 import json
 from functools import cache
 
+from ..utils import make_src_path
+
 CONF_FILE = os.environ.get('AQ_C', 'config.toml')
 TEST_CONF_FILE = 'config-test.toml' # not used yet
-ASSET_HASHES_FILE = 'asset_hashes.json'
+ASSET_HASHES_FILE = make_src_path('..', 'asset_hashes.json')
 
 # figure out how to integrate pytest with testing later.
 def load_config_file(testing: bool=False) -> dict:

@@ -4,6 +4,8 @@ import hashlib
 import os
 import base64
 
+from ..utils import make_src_path
+
 def calculate_integrity(file_path: str) -> str:
     with open(file_path, 'rb') as f:
         digest = hashlib.sha384(f.read()).digest()
@@ -45,7 +47,9 @@ def prep_cli(args: Namespace) -> None:
             import json
             js_dir = make_path('..', 'static', 'js')
             integrities = collect_js_integrities(js_dir)
-            with open(make_path('./asset_hashes.json'), 'w') as f:
+            p = make_src_path('..', 'asset_hashes.json')
+            print(f'Writing hashes to {p}')
+            with open(p, 'w') as f:
                 json.dump(integrities, f, indent=4)
         case 'boards':
             from ..boards import validate_boards_in_db
